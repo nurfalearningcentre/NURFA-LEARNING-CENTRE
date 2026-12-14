@@ -1,4 +1,4 @@
-const V='nurfa-v2.7.0',F=['./','index.html','config.js','logo.png','icon-192.png','icon-512.png','manifest.webmanifest'];
+const V='nurfa-v2.7.1',F=['./','index.html','config.js','logo.png','icon-192.png','icon-512.png','manifest.webmanifest'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
