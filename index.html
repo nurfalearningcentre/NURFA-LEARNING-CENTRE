@@ -334,6 +334,10 @@
     .resit .r-cop { width: 23mm; height: 23mm; flex: none; align-self: flex-end; margin-top: 7mm; }
     .resit .r-kaki { margin-top: auto; border-top: 1px solid #b9c2cf; padding-top: 4mm; font-size: 11.5px; }
 
+.pw-wrap{position:relative}.pw-wrap .input{padding-right:44px}
+.pw-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;background:none;color:var(--text-muted);cursor:pointer;display:grid;place-items:center;border-radius:9px}
+.pw-eye:hover{color:var(--primary-blue);background:var(--soft-blue)}.pw-eye svg{width:20px;height:20px}
+.pw-eye .ec{display:none}.pw-eye[aria-pressed="true"] .ec{display:block}.pw-eye[aria-pressed="true"]{color:var(--primary-blue)}
 /* ===== 3D WALLPAPER & TEMA RASMI ===== */
 body{background:#DDEEFF}
 .scene{position:fixed;inset:0;z-index:0;overflow:hidden;perspective:1200px;background:radial-gradient(120% 90% at 15% 0,#fff 0,#DCEEFF 42%,#8EC3F5 100%)}
@@ -428,7 +432,7 @@ body{background:#DDEEFF}
     <div class="tabs" role="tablist"><button type="button" id="tabIn" class="on" onclick="authTab('in')">Log Masuk</button><button type="button" id="tabUp" onclick="authTab('up')">Daftar Akaun</button></div>
     <form id="formIn" onsubmit="handleLogin(event)">
       <div class="form-group mb-3"><label for="loginEmail">ID Pengguna</label><input id="loginEmail" type="text" class="input" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
-      <div class="form-group mb-4"><label for="loginPwd">Kata Laluan</label><input id="loginPwd" type="password" class="input" autocomplete="current-password" required></div>
+      <div class="form-group mb-4"><label for="loginPwd">Kata Laluan</label><div class="pw-wrap"><input id="loginPwd" type="password" class="input" autocomplete="current-password" required><button type="button" class="pw-eye" aria-label="Tunjukkan kata laluan" aria-pressed="false" onclick="togglePw('loginPwd',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="eo" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle class="eo" cx="12" cy="12" r="3"/><path class="ec" d="M3 3l18 18"/></svg></button></div></div>
       <button type="submit" class="btn btn-primary" style="width:100%;padding:12px">Log Masuk</button>
     </form>
     <form id="formUp" class="hidden" onsubmit="handleRegister(event)" autocomplete="off">
@@ -438,8 +442,8 @@ body{background:#DDEEFF}
       <div class="form-group mb-3"><label for="regId">ID Pengguna (cipta sendiri)</label><input id="regId" class="input" autocapitalize="none" spellcheck="false" minlength="4" maxlength="20" pattern="[A-Za-z0-9._]{4,20}" required><span class="text-xs text-muted">4 hingga 20 aksara: huruf, nombor, titik atau garis bawah. Tanpa ruang.</span></div>
       <div class="form-group mb-3"><label for="regEmel">Alamat Emel (pilihan, untuk hubungan sahaja)</label><input id="regEmel" type="email" class="input" autocomplete="email"></div>
       <div class="form-group mb-3"><label for="regPeranan">Jenis Akaun</label><select id="regPeranan"><option value="IbuBapa">Ibu Bapa / Penjaga</option><option value="Tutor">Tutor</option></select></div>
-      <div class="form-group mb-3"><label for="regPwd">Kata Laluan</label><input id="regPwd" type="password" class="input" autocomplete="new-password" minlength="7" required><span class="text-xs text-muted">Sekurang-kurangnya 7 aksara dengan huruf besar, huruf kecil dan nombor.</span></div>
-      <div class="form-group mb-3"><label for="regPwd2">Sahkan Kata Laluan</label><input id="regPwd2" type="password" class="input" autocomplete="new-password" required></div>
+      <div class="form-group mb-3"><label for="regPwd">Kata Laluan</label><div class="pw-wrap"><input id="regPwd" type="password" class="input" autocomplete="new-password" minlength="7" required><button type="button" class="pw-eye" aria-label="Tunjukkan kata laluan" aria-pressed="false" onclick="togglePw('regPwd',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="eo" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle class="eo" cx="12" cy="12" r="3"/><path class="ec" d="M3 3l18 18"/></svg></button></div><span class="text-xs text-muted">Sekurang-kurangnya 7 aksara dengan huruf besar, huruf kecil dan nombor.</span></div>
+      <div class="form-group mb-3"><label for="regPwd2">Sahkan Kata Laluan</label><div class="pw-wrap"><input id="regPwd2" type="password" class="input" autocomplete="new-password" required><button type="button" class="pw-eye" aria-label="Tunjukkan kata laluan" aria-pressed="false" onclick="togglePw('regPwd2',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="eo" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle class="eo" cx="12" cy="12" r="3"/><path class="ec" d="M3 3l18 18"/></svg></button></div></div>
       <input id="regWeb" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
       <label class="chk"><input type="checkbox" id="regSetuju" required><span>Saya telah membaca dan bersetuju dengan <a href="#" onclick="showLegal('privasi');return false">Notis Privasi Data</a> dan <a href="#" onclick="showLegal('terma');return false">Terma &amp; Syarat</a>, serta membenarkan pemprosesan data peribadi saya (PDPA 2010).</span></label>
       <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;margin-top:12px">Hantar Pendaftaran</button>
@@ -1996,6 +2000,7 @@ body{background:#DDEEFF}
     if(!STATE.token){showToast('Sila log masuk untuk membuat permintaan data.');return;}
     openModal('Hak Data Saya (PDPA)',`<form onsubmit="submitDataReq(event)"><div class="form-group mb-3"><label>Jenis permintaan</label><select id="drJenis"><option>Akses data peribadi</option><option>Pembetulan data</option><option>Tarik balik persetujuan</option><option>Padam akaun dan data</option></select></div><div class="form-group mb-3"><label>Butiran</label><textarea id="drButir" rows="4" maxlength="800" required></textarea></div><button class="btn btn-primary">Hantar kepada HQ</button></form>`);}
   async function submitDataReq(e){e.preventDefault();showLoader(true);try{await callServer('permintaanData',[STATE.token,document.getElementById('drJenis').value,document.getElementById('drButir').value]);closeModal();showToast('Permintaan dihantar. HQ akan menghubungi anda.');}catch(x){showToast('Ralat: '+x);}finally{showLoader(false);}}
+  function togglePw(id,b){const i=document.getElementById(id),show=i.type==='password';i.type=show?'text':'password';b.setAttribute('aria-pressed',show);b.setAttribute('aria-label',show?'Sembunyikan kata laluan':'Tunjukkan kata laluan');}
   // Log masuk / daftar
   function authTab(t){const i=t==='in';document.getElementById('formIn').classList.toggle('hidden',!i);document.getElementById('formUp').classList.toggle('hidden',i);document.getElementById('tabIn').classList.toggle('on',i);document.getElementById('tabUp').classList.toggle('on',!i);}
   async function handleRegister(e){
