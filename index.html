@@ -915,10 +915,10 @@ body{background:#DDEEFF}
 
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:16px; margin-top:16px">
           <div class="card">
-            <div class="card-header"><div class="card-title">Murid Hampir Habis Sesi Pakej (Baki ≤ 2)</div></div>
+            <div class="card-header"><div class="card-title">Murid Hampir Habis Sesi Pakej (Baki ≤ 2)</div><button class="btn btn-primary btn-sm" onclick="hqBaharuPakej('SEMUA')">Baharu semua pakej</button></div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Murid</th><th>Subjek</th><th>Digunakan</th><th>Baki Sesi</th></tr></thead>
+                <thead><tr><th>Murid</th><th>Subjek</th><th>Digunakan</th><th>Baki Sesi</th><th></th></tr></thead>
                 <tbody>
                   ${d.muridHampirHabisSesi.map(m => {
                     const st = d.muridList.find(x => x.IdMurid === m.IdMurid);
@@ -928,8 +928,9 @@ body{background:#DDEEFF}
                       <td>${esc(nm(d.subjekList,'IdSubjek',m.IdSubjek,'NamaSubjek'))}</td>
                       <td>${esc(m.SesiDigunakan)}/${esc(m.JumlahSesiPakej)}</td>
                       <td><span class="badge badge-danger">${esc(m.BakiSesi)} sesi</span></td>
+                      <td><button class="btn btn-success btn-sm" onclick="hqBaharuPakej('${esc(m.IdDaftar)}')">Baharu pakej</button></td>
                     </tr>`;
-                  }).join('') || '<tr><td colspan="4" class="text-muted">Tiada murid menghampiri baki sifar.</td></tr>'}
+                  }).join('') || '<tr><td colspan="5" class="text-muted">Tiada murid menghampiri baki sifar.</td></tr>'}
                 </tbody>
               </table>
             </div>
@@ -1376,6 +1377,7 @@ body{background:#DDEEFF}
             <div class="form-group"><label>Kadar Elaun Sekolah Menengah (RM/Sesi)</label><input type="number" name="KADAR_ELAUN_MENENGAH" class="input" value="${esc(st.KADAR_ELAUN_MENENGAH || 25)}" /></div>
             <div class="form-group"><label>Kadar Elaun Mengaji Pakej A (RM/Sesi)</label><input type="number" name="KADAR_ELAUN_MENGAJI_A" class="input" value="${esc(st.KADAR_ELAUN_MENGAJI_A || 25)}" /></div>
             <div class="form-group"><label>Kadar Elaun Mengaji Pakej B (RM/Sesi)</label><input type="number" name="KADAR_ELAUN_MENGAJI_B" class="input" value="${esc(st.KADAR_ELAUN_MENGAJI_B || 30)}" /></div>
+            <div class="form-group"><label>Sesi direkod tutor perlu disahkan HQ sebelum dikira elaun?</label><select name="SESI_TUTOR_PERLU_SAH" class="input"><option value="Tidak" ${st.SESI_TUTOR_PERLU_SAH === 'Ya' ? '' : 'selected'}>Tidak (dikira terus, HQ boleh batal)</option><option value="Ya" ${st.SESI_TUTOR_PERLU_SAH === 'Ya' ? 'selected' : ''}>Ya (tunggu butang Sah HQ)</option></select></div>
             <div class="form-group" style="grid-column:1/-1; flex-direction:row; justify-content:space-between; margin-top:8px">
               <button type="button" class="btn btn-danger" onclick="clearDemoRecords()">Padam Semua Data Demo Testing</button>
               <button type="submit" class="btn btn-primary">Simpan Semua Tetapan</button>
@@ -1604,6 +1606,11 @@ body{background:#DDEEFF}
     formModal('Rekod Sesi Mengajar', [['IdJadual','Jadual','select','',SEL(L,'IdJadual',j => nm(M,'IdMurid',j.IdMurid,'NamaPenuh') + ' - ' + j.Hari + ' ' + j.MasaMula)],['TarikhSesi','Tarikh sesi (DD/MM/YYYY)','text',todayStr()],['StatusSesi','Status','select','Telah Mengajar',['Telah Mengajar','Dibatalkan']],['Catatan','Catatan','text','']], 'rekodSesiSelesai', x => { const j = L.find(o => o.IdJadual === x.IdJadual) || {}; return { IdMurid: j.IdMurid, IdTutor: j.IdTutor, IdSubjek: j.IdSubjek, MasaMula: j.MasaMula, MasaTamat: j.MasaTamat, TempohMinit: j.TempohMinit, JenisKelas: j.JenisKelas }; });
   }
   const hqSahSesi = (id, st, sah) => act('sahAtauKemaskiniSesiHQ', [T_(), id, st, sah], 'Sesi dikemaskini.');
+  function hqBaharuPakej(id) {
+    const semua = id === 'SEMUA';
+    if (!confirm(semua ? 'Mulakan pakej baharu untuk SEMUA pendaftaran aktif?\n\nSesi digunakan ditetapkan semula kepada 0 dan baki = jumlah sesi pakej. Biasanya dibuat sekali pada awal bulan.' : 'Mulakan pakej baharu untuk pendaftaran ini? Baki sesi akan kembali penuh.')) return;
+    act('baharuPakejHQ', [T_(), id], 'Pakej dibaharui.');
+  }
   function openPecahanElaunModal(e) {
     openModal('Pecahan Elaun - ' + esc(e.namaTutor), tbl(['Murid','Subjek','Sesi','Kadar','Elaun'], e.pecahan.map(p => [esc(p.namaMurid), esc(p.namaSubjek), p.sesiMengajar, rm(p.kadar), rm(p.elaun)])) + `<p class="mt-3 font-bold">Jumlah bersih: ${rm(e.jumlahBersih)}</p><button class="btn btn-primary mt-3" onclick="cetakSlipElaun(STATE._slip)">Cetak Slip (A4)</button>`);
     STATE._slip = e;
