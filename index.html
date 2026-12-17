@@ -399,6 +399,13 @@ body{background:#DDEEFF}
 .legal-body details{border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin-bottom:8px}.legal-body summary{font-weight:700;cursor:pointer;font-size:13px}
 :focus-visible{outline:3px solid var(--yellow-accent);outline-offset:2px}
 @media (max-width:900px){.login-hero{display:flex;padding:20px 20px 0}.login-hero>div:first-child p,.login-hero>div:first-child>div:last-child{display:none}.login-hero h1{font-size:22px}.login-wrapper{grid-template-columns:1fr}.login-panel{padding:16px}}
+    .avatar{border-radius:50%;object-fit:cover;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;background:var(--light-blue);color:var(--primary-blue);font-weight:800;vertical-align:middle}
+    .avatar-btn{border:0;background:none;padding:0;cursor:pointer;line-height:0}
+    .btn-logout{background:var(--danger-bg);color:var(--danger);border:1.5px solid #FCA5A5;font-weight:800}
+    .pilih-kump{text-align:left;cursor:pointer;font:inherit;border:1.5px solid var(--light-blue)}
+    .pilih-kump:hover{background:var(--soft-blue)}
+    .topbar{flex-wrap:wrap}
+    label.btn{display:inline-block;cursor:pointer}
   </style>
 </head>
 <body>
@@ -434,14 +441,21 @@ body{background:#DDEEFF}
       <div class="form-group mb-3"><label for="loginEmail">ID Pengguna</label><input id="loginEmail" type="text" class="input" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
       <div class="form-group mb-4"><label for="loginPwd">Kata Laluan</label><div class="pw-wrap"><input id="loginPwd" type="password" class="input" autocomplete="current-password" required><button type="button" class="pw-eye" aria-label="Tunjukkan kata laluan" aria-pressed="false" onclick="togglePw('loginPwd',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="eo" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle class="eo" cx="12" cy="12" r="3"/><path class="ec" d="M3 3l18 18"/></svg></button></div></div>
       <button type="submit" class="btn btn-primary" style="width:100%;padding:12px">Log Masuk</button>
+      <p class="text-sm" style="text-align:center;margin-top:12px"><a id="lupaLink" href="#" onclick="bukaLupaKata();return false" style="color:var(--royal-blue);font-weight:700">Lupa kata laluan?</a></p>
     </form>
     <form id="formUp" class="hidden" onsubmit="handleRegister(event)" autocomplete="off">
       <div class="notice">Semua maklumat nama ditukar secara automatik kepada HURUF BESAR. Akaun baharu akan disahkan oleh HQ sebelum boleh digunakan.</div>
       <div class="form-group mb-3"><label for="regNama">Nama Penuh (seperti dalam kad pengenalan)</label><input id="regNama" class="input uc" maxlength="100" required></div>
       <div class="form-group mb-3"><label for="regTel">No. Telefon</label><input id="regTel" class="input" inputmode="tel" placeholder="0123456789" required></div>
       <div class="form-group mb-3"><label for="regId">ID Pengguna (cipta sendiri)</label><input id="regId" class="input" autocapitalize="none" spellcheck="false" minlength="4" maxlength="20" pattern="[A-Za-z0-9._]{4,20}" required><span class="text-xs text-muted">4 hingga 20 aksara: huruf, nombor, titik atau garis bawah. Tanpa ruang.</span></div>
-      <div class="form-group mb-3"><label for="regEmel">Alamat Emel (pilihan, untuk hubungan sahaja)</label><input id="regEmel" type="email" class="input" autocomplete="email"></div>
-      <div class="form-group mb-3"><label for="regPeranan">Jenis Akaun</label><select id="regPeranan"><option value="IbuBapa">Ibu Bapa / Penjaga</option><option value="Tutor">Tutor</option></select></div>
+      <div class="form-group mb-3"><label for="regEmel">Alamat Emel (digunakan jika lupa kata laluan)</label><input id="regEmel" type="email" class="input" autocomplete="email"></div>
+      <div class="form-group mb-3"><label for="regPeranan">Jenis Akaun</label><select id="regPeranan" onchange="medanTutorDaftar()"><option value="IbuBapa">Ibu Bapa / Penjaga</option><option value="Tutor">Tutor / Guru</option></select></div>
+      <div id="regTutorExtra" class="hidden">
+        <div class="form-group mb-3"><label for="regKP">No. Kad Pengenalan (12 digit)</label><input id="regKP" class="input" inputmode="numeric" maxlength="14"></div>
+        <div class="form-group mb-3"><label for="regBank">Nama Bank</label><input id="regBank" class="input" maxlength="60" placeholder="Contoh: Maybank"></div>
+        <div class="form-group mb-3"><label for="regAkaun">No. Akaun Bank</label><input id="regAkaun" class="input" inputmode="numeric" maxlength="24"></div>
+      </div>
+      <div class="form-group mb-3"><label for="regAlamat">Alamat Rumah</label><textarea id="regAlamat" rows="2" maxlength="250"></textarea></div>
       <div class="form-group mb-3"><label for="regPwd">Kata Laluan</label><div class="pw-wrap"><input id="regPwd" type="password" class="input" autocomplete="new-password" minlength="7" required><button type="button" class="pw-eye" aria-label="Tunjukkan kata laluan" aria-pressed="false" onclick="togglePw('regPwd',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="eo" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle class="eo" cx="12" cy="12" r="3"/><path class="ec" d="M3 3l18 18"/></svg></button></div><span class="text-xs text-muted">Sekurang-kurangnya 7 aksara dengan huruf besar, huruf kecil dan nombor.</span></div>
       <div class="form-group mb-3"><label for="regPwd2">Sahkan Kata Laluan</label><div class="pw-wrap"><input id="regPwd2" type="password" class="input" autocomplete="new-password" required><button type="button" class="pw-eye" aria-label="Tunjukkan kata laluan" aria-pressed="false" onclick="togglePw('regPwd2',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="eo" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle class="eo" cx="12" cy="12" r="3"/><path class="ec" d="M3 3l18 18"/></svg></button></div></div>
       <input id="regWeb" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
@@ -462,9 +476,6 @@ body{background:#DDEEFF}
       </div>
     </div>
     <div id="navMenu" class="nav-list"></div>
-    <div style="padding-top:12px; border-top:1px solid rgba(255,255,255,0.14)">
-      <button class="btn btn-yellow" style="width:100%" onclick="doLogout()">Log Keluar</button>
-    </div>
   </aside>
 
   <main class="main-area">
@@ -475,7 +486,7 @@ body{background:#DDEEFF}
         <input id="globalSearch" class="input" style="max-width:260px; padding:7px 12px" placeholder="Cari nama murid, tutor, subjek..." oninput="renderCurrentPage()" />
       </div>
 
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-3" style="flex-wrap:wrap">
         <select id="filterBulan" class="input" style="width:auto; padding:7px 10px" onchange="reloadBootstrap()">
           <option value="1">Januari</option><option value="2">Februari</option><option value="3">Mac</option>
           <option value="4">April</option><option value="5">Mei</option><option value="6">Jun</option>
@@ -488,6 +499,8 @@ body{background:#DDEEFF}
         <button class="btn btn-outline btn-sm" onclick="navigateTo('notifications')">
           <span id="notifCountBadge" class="badge badge-yellow">0</span>
         </button>
+        <button class="avatar-btn" title="Profil Saya" aria-label="Profil Saya" onclick="navigateTo('profile')"><span id="topAvatar"></span></button>
+        <button id="btnLogout" class="btn btn-sm btn-logout" onclick="doLogout()">Log Keluar</button>
       </div>
     </header>
 
@@ -648,6 +661,9 @@ body{background:#DDEEFF}
     localStorage.removeItem('NURFA_TOKEN');
     STATE.token = '';
     STATE.data = null;
+    STATE.kumpulan = '';
+    closeModal();
+    document.getElementById('pageContent').innerHTML = '';
     document.getElementById('appScreen').classList.add('hidden');
     document.getElementById('loginScreen').classList.remove('hidden');
   }
@@ -691,6 +707,7 @@ body{background:#DDEEFF}
         { id: 'tutors', label: 'Pengurusan Tutor' },
         { id: 'staff', label: 'Admin, Marketing & Gaji' },
         { id: 'students', label: 'Pengurusan Murid' },
+        { id: 'our_team', label: 'Resume Guru & Admin' },
         { id: 'parents', label: 'Pengurusan Ibu Bapa' },
         { id: 'subjects', label: 'Subjek & Pakej' },
         { id: 'schedules', label: 'Jadual Kelas' },
@@ -719,18 +736,18 @@ body{background:#DDEEFF}
         { id: 'my_sessions', label: 'Rekod Sesi Mengajar' },
         { id: 'my_reports', label: 'Laporan Bulanan' },
         { id: 'my_allowance', label: 'Elaun & Slip Saya' },
-        { id: 'notifications', label: 'Notifikasi' },
-        { id: 'profile', label: 'Profil Tutor' }
+        { id: 'notifications', label: 'Notifikasi' }
       ];
     }
     return [
       { id: 'dashboard', label: 'Dashboard Anak' },
       { id: 'child_classes', label: 'Subjek & Baki Sesi' },
+      { id: 'our_team', label: 'Guru & Admin Kami' },
       { id: 'child_schedule', label: 'Jadual Kelas' },
       { id: 'child_reports', label: 'Laporan Bulanan' },
       { id: 'parent_fees', label: 'Yuran & QR Bayaran' },
       { id: 'parent_addon', label: 'Mohon Tambah Subjek' },
-      { id: 'parent_feedback', label: 'Maklum Balas / Tukar Tutor' },
+      { id: 'parent_feedback', label: 'Maklum Balas' },
       { id: 'parent_review', label: 'Testimoni Website' },
       { id: 'notifications', label: 'Notifikasi' }
     ];
@@ -748,7 +765,8 @@ body{background:#DDEEFF}
     const unread = d.notifs.filter(n => n.SudahBaca !== 'Ya').length;
     document.getElementById('notifCountBadge').textContent = unread;
 
-    const menus = getMenuByRole(d.role).concat({ id: 'password', label: 'Tukar Kata Laluan' });
+    const menus = getMenuByRole(d.role).concat({ id: 'profile', label: 'Profil Saya' }, { id: 'password', label: 'Tukar Kata Laluan' });
+    document.getElementById('topAvatar').innerHTML = avatar(d.saya.Foto, d.user.NamaPenuh, 34);
     document.getElementById('navMenu').innerHTML = menus.map(m => `
       <div class="nav-item ${STATE.page === m.id ? 'active' : ''}" onclick="navigateTo('${m.id}')">
         <span class="ni">${ico(m.id)}${m.label}</span>
@@ -785,7 +803,11 @@ body{background:#DDEEFF}
       return;
     }
 
-    if (d.role === 'Staf') {
+    if (STATE.page === 'profile') {
+      if (!document.getElementById('profilForm')) container.innerHTML = halamanProfil(d); // jangan padam apa yang sedang ditaip
+    } else if (STATE.page === 'our_team') {
+      container.innerHTML = halamanResume(d, q);
+    } else if (d.role === 'Staf') {
       container.innerHTML = halamanStafSendiri(d);
     } else if (d.role === 'HQ' && STATE.page === 'staff') {
       container.innerHTML = halamanStaf(d, q);
@@ -903,7 +925,7 @@ body{background:#DDEEFF}
                     const sb = d.subjekList.find(x => x.IdSubjek === m.IdSubjek);
                     return `<tr>
                       <td class="font-bold">${esc(st ? st.NamaPenuh : m.IdMurid)}</td>
-                      <td>${esc(sb ? sb.NamaSubjek : m.IdSubjek)}</td>
+                      <td>${esc(nm(d.subjekList,'IdSubjek',m.IdSubjek,'NamaSubjek'))}</td>
                       <td>${esc(m.SesiDigunakan)}/${esc(m.JumlahSesiPakej)}</td>
                       <td><span class="badge badge-danger">${esc(m.BakiSesi)} sesi</span></td>
                     </tr>`;
@@ -955,7 +977,7 @@ body{background:#DDEEFF}
                   return `<tr>
                     <td class="font-bold">${esc(t.IdTutor)}</td>
                     <td>${loginCell(t.IdLogin)}</td>
-                    <td><div class="font-bold">${esc(t.NamaPenuh)}</div><div class="text-xs text-muted">${esc(t.Catatan || '')}</div></td>
+                    <td>${avatar(t.Foto, t.NamaPenuh, 32)} <div class="font-bold">${esc(t.NamaPenuh)}</div><div class="text-xs text-muted">${esc(t.Catatan || '')}</div></td>
                     <td><div>${esc(t.NoTelefon)}</div><div class="text-xs text-muted">${esc(t.Emel)}</div></td>
                     <td><div>${esc(t.NamaBank || '-')}</div><div class="text-xs font-bold">${esc(t.NoAkaunBank || '-')}</div></td>
                     <td><span class="badge badge-info">${bilMurid} murid</span></td>
@@ -988,13 +1010,13 @@ body{background:#DDEEFF}
                   const subs = d.daftarList.filter(x => x.IdMurid === m.IdMurid && x.Status === 'Aktif').map(x => {
                     const sb = d.subjekList.find(s => s.IdSubjek === x.IdSubjek);
                     const tt = d.tutorList.find(t => t.IdTutor === x.IdTutor);
-                    return `<div class="text-xs" style="margin-bottom:3px">• <b>${esc(sb ? sb.NamaSubjek : x.IdSubjek)}</b> (${esc(tt ? tt.NamaPenuh : '')}) — Baki: <b>${esc(x.BakiSesi)}/${esc(x.JumlahSesiPakej)}</b></div>`;
+                    return `<div class="text-xs" style="margin-bottom:3px">• <b>${esc(nm(d.subjekList,'IdSubjek',x.IdSubjek,'NamaSubjek'))}</b> (${esc(tt ? tt.NamaPenuh : '')}) — Baki: <b>${esc(x.BakiSesi)}/${esc(x.JumlahSesiPakej)}</b> ${btnEdit('openEditDaftar', x.IdDaftar)}</div>`;
                   }).join('');
                   return `<tr>
                     <td class="font-bold">${esc(m.IdMurid)}</td>
                     <td><div class="font-bold">${esc(m.NamaPenuh)}</div><div class="text-xs text-muted">Umur: ${esc(m.Umur || '-')} tahun</div></td>
                     <td><div>${esc(m.PeringkatSekolah)} (${esc(m.TahunTingkatan)})</div><div class="text-xs text-muted">${esc(m.NamaSekolah)}</div></td>
-                    <td><div>${esc(m.NamaPenjaga || m.NamaBapa || m.NamaIbu)}</div><div class="text-xs text-muted">${esc(m.NoTelIbuBapa)}</div></td>
+                    <td><div>${esc(m.NamaPenjaga || m.NamaBapa || m.NamaIbu)}</div><div class="text-xs text-muted">${esc(m.NoTelIbuBapa)}</div>${m.IdIbuBapa ? '' : '<span class="badge badge-warning">Belum dipautkan</span>'}</td>
                     <td>${subs || '<span class="text-xs text-muted">Belum daftar subjek</span>'}</td>
                     <td><span class="badge ${m.Status === 'Aktif' ? 'badge-success' : 'badge-danger'}">${esc(m.Status)}</span></td>
                     <td><div class="flex gap-2"><button class="btn btn-outline btn-sm" onclick='openMuridModal(${J(m)})'>Edit</button>${delBtn('Murid', m.IdMurid)}</div></td>
@@ -1023,7 +1045,7 @@ body{background:#DDEEFF}
                   return `<tr>
                     <td class="font-bold">${esc(p.IdIbuBapa)}</td>
                     <td>${loginCell(p.IdLogin)}</td>
-                    <td class="font-bold">${esc(p.NamaPenuh)}</td>
+                    <td class="font-bold">${avatar(p.Foto, p.NamaPenuh, 32)} ${esc(p.NamaPenuh)}</td>
                     <td>${esc(p.NoTelefon)}</td>
                     <td>${esc(p.Emel)}</td>
                     <td class="text-xs">${esc(p.Alamat)}</td>
@@ -1038,34 +1060,7 @@ body{background:#DDEEFF}
     }
 
     if (page === 'subjects') {
-      return `
-        <div class="card mb-4">
-          <div class="card-header">
-            <div class="card-title">Pengurusan Subjek (${d.subjekList.length})</div>
-            <button class="btn btn-primary" onclick="openSubjekModal()">+ Tambah Subjek</button>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Kategori</th><th>Nama Subjek</th><th>Peringkat</th><th>Yuran/Bln</th><th>Elaun/Sesi</th><th>Sesi Pakej</th><th>Tindakan</th></tr></thead>
-              <tbody>
-                ${d.subjekList.map(sb => `
-                  <tr>
-                    <td><span class="badge badge-info">${esc(sb.Kategori)}</span></td>
-                    <td class="font-bold">${esc(sb.NamaSubjek)}</td>
-                    <td>${esc(sb.Peringkat)}</td>
-                    <td class="font-bold">${rm(sb.KadarYuran)}</td>
-                    <td class="font-bold" style="color:var(--primary-blue)">${rm(sb.KadarElaun)}</td>
-                    <td>${esc(sb.SesiPakejDefault)} sesi</td>
-                    <td class="flex gap-2">
-                      <button class="btn btn-outline btn-sm" onclick='openSubjekModal(${J(sb)})'>Edit</button>
-                      <button class="btn btn-danger btn-sm" onclick="removeSubjek('${esc(sb.IdSubjek)}')">Padam</button>
-                    </td>
-                  </tr>`).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
+      return halamanSubjek(d) + `
         <div class="card">
           <div class="card-header">
             <div class="card-title">Pengurusan Pakej Tuisyen & Mengaji</div>
@@ -1100,7 +1095,7 @@ body{background:#DDEEFF}
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Hari</th><th>Masa</th><th>Murid</th><th>Subjek</th><th>Tutor</th><th>Jenis</th><th>Status</th></tr></thead>
+              <thead><tr><th>Hari</th><th>Masa</th><th>Murid</th><th>Subjek</th><th>Tutor</th><th>Jenis</th><th>Status</th><th>Tindakan</th></tr></thead>
               <tbody>
                 ${d.jadualList.map(j => {
                   const st = d.muridList.find(m => m.IdMurid === j.IdMurid);
@@ -1110,10 +1105,11 @@ body{background:#DDEEFF}
                     <td class="font-bold">${esc(j.Hari)}</td>
                     <td>${esc(j.MasaMula)} - ${esc(j.MasaTamat)}</td>
                     <td class="font-bold">${esc(st ? st.NamaPenuh : j.IdMurid)}</td>
-                    <td>${esc(sb ? sb.NamaSubjek : j.IdSubjek)}</td>
+                    <td>${esc(nm(d.subjekList,'IdSubjek',j.IdSubjek,'NamaSubjek'))}</td>
                     <td>${esc(tt ? tt.NamaPenuh : j.IdTutor)}</td>
                     <td><span class="badge badge-info">${esc(j.JenisKelas)}</span></td>
                     <td><span class="badge badge-success">${esc(j.Status)}</span></td>
+                    <td>${btnEdit('openEditJadual', j.IdJadual)}</td>
                   </tr>`;
                 }).join('')}
               </tbody>
@@ -1141,11 +1137,12 @@ body{background:#DDEEFF}
                     <td><div class="font-bold">${esc(x.TarikhSesi)}</div><div class="text-xs text-muted">${esc(x.MasaMula)} - ${esc(x.MasaTamat)}</div></td>
                     <td>${esc(tt ? tt.NamaPenuh : x.IdTutor)}</td>
                     <td class="font-bold">${esc(st ? st.NamaPenuh : x.IdMurid)}</td>
-                    <td>${esc(sb ? sb.NamaSubjek : x.IdSubjek)}</td>
+                    <td>${esc(nm(d.subjekList,'IdSubjek',x.IdSubjek,'NamaSubjek'))}</td>
                     <td><span class="badge ${x.StatusSesi === 'Telah Mengajar' ? 'badge-success' : 'badge-warning'}">${esc(x.StatusSesi)}</span></td>
                     <td><span class="badge ${x.DisahkanHQ === 'Ya' ? 'badge-info' : 'badge-danger'}">${esc(x.DisahkanHQ)}</span></td>
                     <td>
                       ${x.IdPembayaranElaun ? '<span class="text-xs text-muted">Dikunci (Dibayar)</span>' : `
+                        ${btnEdit('openEditSesi', x.IdSesi)}
                         <button class="btn btn-success btn-sm" onclick="hqSahSesi('${esc(x.IdSesi)}', 'Telah Mengajar', 'Ya')">Sah</button>
                         <button class="btn btn-danger btn-sm" onclick="hqSahSesi('${esc(x.IdSesi)}', 'Dibatalkan', 'Tidak')">Batal</button>
                       `}
@@ -1173,11 +1170,12 @@ body{background:#DDEEFF}
                   return `<tr>
                     <td class="font-bold">${NAMA_BULAN[l.Bulan]} ${esc(l.Tahun)}</td>
                     <td>${esc(tt ? tt.NamaPenuh : l.IdTutor)}</td>
-                    <td><div class="font-bold">${esc(st ? st.NamaPenuh : l.IdMurid)}</div><div class="text-xs text-muted">${esc(sb ? sb.NamaSubjek : l.IdSubjek)}</div></td>
+                    <td><div class="font-bold">${esc(st ? st.NamaPenuh : l.IdMurid)}</div><div class="text-xs text-muted">${esc(nm(d.subjekList,'IdSubjek',l.IdSubjek,'NamaSubjek'))}</div></td>
                     <td><div>${esc(l.Topik)}</div><span class="badge badge-info">${esc(l.TahapPenguasaan)}</span></td>
                     <td><span class="badge ${l.StatusLaporan === 'Diterbitkan' ? 'badge-success' : 'badge-warning'}">${esc(l.StatusLaporan)}</span></td>
                     <td class="flex gap-2">
                       <button class="btn btn-outline btn-sm" onclick='viewLaporanModal(${J(l)})'>Lihat</button>
+                      ${btnEdit('openEditLaporan', l.IdLaporan)}
                       <button class="btn btn-success btn-sm" onclick="hqTindakanLaporan('${esc(l.IdLaporan)}', 'Diterbitkan')">Terbitkan</button>
                       <button class="btn btn-yellow btn-sm" onclick="hqMintaBetulLaporan('${esc(l.IdLaporan)}')">Pembetulan</button>
                     </td>
@@ -1233,7 +1231,7 @@ body{background:#DDEEFF}
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>No. Invois</th><th>Murid</th><th>Bulan</th><th>Jumlah</th><th>Dibayar</th><th>Tarikh Akhir</th><th>Status</th></tr></thead>
+              <thead><tr><th>No. Invois</th><th>Murid</th><th>Bulan</th><th>Jumlah</th><th>Dibayar</th><th>Tarikh Akhir</th><th>Status</th><th>Tindakan</th></tr></thead>
               <tbody>
                 ${d.invoisList.map(inv => {
                   const st = d.muridList.find(m => m.IdMurid === inv.IdMurid);
@@ -1245,6 +1243,7 @@ body{background:#DDEEFF}
                     <td>${rm(inv.JumlahDibayar)}</td>
                     <td>${esc(inv.TarikhAkhir)}</td>
                     <td><span class="badge ${inv.StatusYuran === 'Telah Dibayar' ? 'badge-success' : 'badge-warning'}">${esc(inv.StatusYuran)}</span></td>
+                    <td>${inv.StatusYuran === 'Telah Dibayar' || inv.StatusYuran === 'Menunggu Pengesahan' ? '-' : btnEdit('openEditInvois', inv.IdInvois)}</td>
                   </tr>`;
                 }).join('')}
               </tbody>
@@ -1415,6 +1414,7 @@ body{background:#DDEEFF}
   const HARI = ['Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu','Ahad'];
   function fld(n, l, t, v, o) {
     v = v == null ? '' : v; let c;
+    if (t === 'subjek') return medanSubjek(n, v, o);
     if (t === 'select') c = `<select id="f_${n}">${o.map(x => { const a = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(a[0])}" ${String(a[0]) === String(v) ? 'selected' : ''}>${esc(a[1])}</option>`; }).join('')}</select>`;
     else if (t === 'textarea') c = `<textarea id="f_${n}" rows="3">${esc(v)}</textarea>`;
     else c = `<input id="f_${n}" type="${t}" class="input" value="${esc(v)}" ${t === 'number' ? 'step="any"' : ''}>`;
@@ -1447,7 +1447,8 @@ body{background:#DDEEFF}
   const card = (t, body, btn) => `<div class="card mb-4"><div class="card-header"><div class="card-title">${t}</div>${btn || ''}</div>${body}</div>`;
   const stat = (l, v) => `<div class="stat-card"><div class="stat-icon blue"></div><div><div class="stat-label">${l}</div><div class="stat-val">${v}</div></div></div>`;
   const badge = s => `<span class="badge ${/Disahkan|Diterbitkan|Telah|Diluluskan|Selesai|Aktif/.test(s) ? 'badge-success' : /Tolak|Batal|Pembetulan/.test(s) ? 'badge-danger' : 'badge-warning'}">${esc(s)}</span>`;
-  const nm = (arr, k, id, f) => { const x = (arr || []).find(o => String(o[k]) === String(id)); return x ? x[f] : id; };
+  const nm = (arr, k, id, f) => { const x = (arr || []).find(o => String(o[k]) === String(id)); if (!x) return id;
+    return f === 'NamaSubjek' && x.Kategori && arr.filter(o => o.NamaSubjek === x.NamaSubjek).length > 1 ? x[f] + ' (' + x.Kategori + ')' : x[f]; };
   const SEL = (arr, v, l) => arr.map(x => [x[v], typeof l === 'function' ? l(x) : x[l]]);
   const LK = { HQ: d => d.muridList, Tutor: d => d.muridSaya, IbuBapa: d => d.anakSaya };
 
@@ -1513,16 +1514,16 @@ body{background:#DDEEFF}
       const baki = Number(i.JumlahPerluBayar || 0) - Number(i.JumlahDibayar || 0);
       // bukti yang sedang disemak tidak perlu diingatkan
       if (baki <= 0 || i.StatusYuran === 'Telah Dibayar' || i.StatusYuran === 'Menunggu Pengesahan') return;
-      const k = String(i.IdIbuBapa);
+      const k = String(i.IdIbuBapa || 'M:' + i.IdMurid);
       if (!kumpulan[k]) kumpulan[k] = { id: k, item: [], jumlah: 0 };
       kumpulan[k].item.push({ inv: i, baki: baki });
       kumpulan[k].jumlah += baki;
     });
     return Object.values(kumpulan).map(g => {
       const p = d.ibuBapaList.find(x => String(x.IdIbuBapa) === g.id);
-      const anak = d.muridList.find(m => String(m.IdIbuBapa) === g.id && m.NoTelIbuBapa);
+      const anak = d.muridList.find(m => (g.id.startsWith('M:') ? 'M:' + m.IdMurid : String(m.IdIbuBapa)) === g.id && m.NoTelIbuBapa);
       g.ibu = p;
-      g.nama = p ? p.NamaPenuh : g.id;
+      g.nama = p ? p.NamaPenuh : (anak && (anak.NamaPenjaga || anak.NamaBapa || anak.NamaIbu)) || 'Tuan/Puan';
       g.tel = noWhatsApp(p && p.NoTelefon) || noWhatsApp(anak && anak.NoTelIbuBapa);
       g.item.reverse();
       return g;
@@ -1560,7 +1561,7 @@ body{background:#DDEEFF}
   // ---------- HQ: borang CRUD ----------
   function openTutorModal(t) {
     t = t || {}; const n = !t.IdTutor;
-    const f = [['NamaPenuh','Nama penuh','text',t.NamaPenuh],['NoTelefon','No. telefon','text',t.NoTelefon],['Emel','Emel (hubungan)','email',t.Emel],['Alamat','Alamat','text',t.Alamat],['NamaBank','Nama bank','text',t.NamaBank],['NoAkaunBank','No. akaun bank','text',t.NoAkaunBank],['Status','Status','select',t.Status||'Aktif',['Aktif','Tidak Aktif']],['Catatan','Catatan','text',t.Catatan]];
+    const f = [['NamaPenuh','Nama penuh','text',t.NamaPenuh],['NoTelefon','No. telefon','text',t.NoTelefon],['Emel','Emel (hubungan)','email',t.Emel],['Alamat','Alamat','text',t.Alamat],['NoKP','No. kad pengenalan','text',t.NoKP],['NamaBank','Nama bank','text',t.NamaBank],['NoAkaunBank','No. akaun bank','text',t.NoAkaunBank],['Status','Status','select',t.Status||'Aktif',['Aktif','Tidak Aktif']],['Catatan','Catatan','text',t.Catatan]];
     f.unshift(...medanAkaun(n, t.IdLogin));
     formModal(n ? 'Tambah Tutor' : 'Kemaskini Tutor', f, 'saveTutor', n ? {} : { IdTutor: t.IdTutor });
     kunciIdLogin(t.IdLogin);
@@ -1574,7 +1575,7 @@ body{background:#DDEEFF}
   }
   function openMuridModal(m) {
     m = m || {}; const d = STATE.data;
-    formModal(m.IdMurid ? 'Kemaskini Murid' : 'Tambah Murid', [['IdIbuBapa','Ibu bapa / penjaga','select',m.IdIbuBapa,SEL(d.ibuBapaList,'IdIbuBapa','NamaPenuh')],['NamaPenuh','Nama murid','text',m.NamaPenuh],['TarikhLahir','Tarikh lahir (DD/MM/YYYY)','text',m.TarikhLahir],['Umur','Umur','number',m.Umur],['PeringkatSekolah','Peringkat','select',m.PeringkatSekolah||'Sekolah Rendah',['Sekolah Rendah','Sekolah Menengah']],['NamaSekolah','Nama sekolah','text',m.NamaSekolah],['TahunTingkatan','Tahun / tingkatan','text',m.TahunTingkatan],['NamaIbu','Nama ibu','text',m.NamaIbu],['NamaBapa','Nama bapa','text',m.NamaBapa],['NamaPenjaga','Nama penjaga','text',m.NamaPenjaga],['NoTelIbuBapa','No. tel ibu bapa','text',m.NoTelIbuBapa],['EmelIbuBapa','Emel ibu bapa','email',m.EmelIbuBapa]], 'saveMurid', m.IdMurid ? { IdMurid: m.IdMurid } : {});
+    formModal(m.IdMurid ? 'Kemaskini Murid' : 'Tambah Murid', [['IdIbuBapa','Ibu bapa / penjaga (boleh dipautkan kemudian)','select',m.IdIbuBapa,[['','— Belum dipautkan —']].concat(SEL(d.ibuBapaList,'IdIbuBapa','NamaPenuh'))],['NamaPenuh','Nama murid','text',m.NamaPenuh],['TarikhLahir','Tarikh lahir (DD/MM/YYYY)','text',m.TarikhLahir],['Umur','Umur','number',m.Umur],['PeringkatSekolah','Peringkat','select',m.PeringkatSekolah||'Sekolah Rendah',['Sekolah Rendah','Sekolah Menengah']],['NamaSekolah','Nama sekolah','text',m.NamaSekolah],['TahunTingkatan','Tahun / tingkatan','text',m.TahunTingkatan],['NamaIbu','Nama ibu','text',m.NamaIbu],['NamaBapa','Nama bapa','text',m.NamaBapa],['NamaPenjaga','Nama penjaga','text',m.NamaPenjaga],['NoTelIbuBapa','No. tel ibu bapa','text',m.NoTelIbuBapa],['EmelIbuBapa','Emel ibu bapa','email',m.EmelIbuBapa],['Status','Status','select',m.Status||'Aktif',['Aktif','Tidak Aktif']]], 'saveMurid', m.IdMurid ? { IdMurid: m.IdMurid } : {});
     if (m.IdMurid) {
       const ib = d.ibuBapaList.find(p => p.IdIbuBapa === m.IdIbuBapa);
       G('modalContainer').querySelector('form').insertAdjacentHTML('afterbegin', `<div class="notice">ID log masuk ibu bapa / penjaga: ${loginCell(ib && ib.IdLogin)}<br><span class="text-xs">Murid tiada akaun sendiri. Untuk tetapkan semula kata laluan, buka Pengurusan Ibu Bapa.</span></div>`);
@@ -1582,7 +1583,7 @@ body{background:#DDEEFF}
   }
   function openSubjekModal(s) {
     s = s || {};
-    formModal(s.IdSubjek ? 'Kemaskini Subjek' : 'Tambah Subjek', [['NamaSubjek','Nama subjek','text',s.NamaSubjek],['Kategori','Kategori','text',s.Kategori],['Peringkat','Peringkat','text',s.Peringkat],['KadarYuran','Kadar yuran (RM)','number',s.KadarYuran],['KadarElaun','Kadar elaun (RM)','number',s.KadarElaun],['TempohMinit','Tempoh (minit)','number',s.TempohMinit||60],['SesiPakejDefault','Sesi pakej lalai','number',s.SesiPakejDefault||4]], 'saveSubjek', s.IdSubjek ? { IdSubjek: s.IdSubjek } : {});
+    formModal(s.IdSubjek ? 'Kemaskini Subjek' : 'Tambah Subjek', [['NamaSubjek','Nama subjek','text',s.NamaSubjek],['Kategori','Subjek umum','select',s.Kategori||STATE.kumpulan||KUMPULAN[0],[...new Set(KUMPULAN.concat(STATE.data.subjekList.map(x => x.Kategori)))]],['Peringkat','Peringkat','select',s.Peringkat||'Sekolah Rendah',['Sekolah Rendah','Sekolah Menengah','Semua Peringkat']],['KadarYuran','Kadar yuran (RM)','number',s.KadarYuran],['KadarElaun','Kadar elaun (RM)','number',s.KadarElaun],['TempohMinit','Tempoh (minit)','number',s.TempohMinit||60],['SesiPakejDefault','Sesi pakej lalai','number',s.SesiPakejDefault||8],['Status','Status','select',s.Status||'Aktif',['Aktif','Tidak Aktif']]], 'saveSubjek', s.IdSubjek ? { IdSubjek: s.IdSubjek } : {});
   }
   function removeSubjek(id) { if (confirm('Padam subjek ini?')) act('deleteSubjek', [T_(), id], 'Subjek dipadam.'); }
   function openPakejModal(p) {
@@ -1591,7 +1592,8 @@ body{background:#DDEEFF}
   }
   function openDaftarSubjekModal() {
     const d = STATE.data;
-    formModal('Daftar Subjek Murid', [['IdMurid','Murid','select','',SEL(d.muridList,'IdMurid','NamaPenuh')],['IdSubjek','Subjek','select','',SEL(d.subjekList,'IdSubjek','NamaSubjek')],['IdPakej','Pakej','select','',[['','Tiada pakej']].concat(SEL(d.pakejList,'IdPakej','NamaPakej'))],['IdTutor','Tutor','select','',SEL(d.tutorList,'IdTutor','NamaPenuh')],['HargaBulanan','Yuran bulanan (RM)','number'],['KadarElaunSesi','Elaun sesi (RM)','number'],['JumlahSesiPakej','Jumlah sesi pakej','number',4],['TarikhMula','Tarikh mula','text',todayStr()]], 'daftarSubjekMurid');
+    formModal('Daftar Subjek Murid', [['IdMurid','Murid','select','',SEL(d.muridList,'IdMurid','NamaPenuh')],['IdSubjek','Subjek','subjek','',{kunci:'IdSubjek',lalai:true}],['IdPakej','Pakej','select','',[['','Tiada pakej']].concat(SEL(d.pakejList,'IdPakej','NamaPakej'))],['IdTutor','Tutor','select','',SEL(d.tutorList,'IdTutor','NamaPenuh')],['HargaBulanan','Yuran bulanan (RM)','number'],['KadarElaunSesi','Elaun sesi (RM)','number'],['JumlahSesiPakej','Jumlah sesi pakej','number',8],['TarikhMula','Tarikh mula','text',todayStr()]], 'daftarSubjekMurid');
+    isiLalaiSubjek(G('f_IdSubjek').value);
   }
   function openJadualModal() {
     const d = STATE.data, L = d.daftarList.filter(x => x.Status === 'Aktif');
@@ -1852,7 +1854,7 @@ body{background:#DDEEFF}
   function hqBalasFeedback(id) { formModal('Balas Maklum Balas', [['R','Respons HQ','textarea','']], x => ({ api: 'responsFeedbackHQ', args: [T_(), id, x.R, 'Selesai'] })); }
   function openLulusAddOnModal(a) {
     const d = STATE.data;
-    formModal('Proses Permohonan Add-On: ' + esc(a.SubjekDimohon), [['Status','Keputusan','select','Diluluskan',['Diluluskan','Ditolak']],['IdSubjek','Subjek','select','',SEL(d.subjekList,'IdSubjek','NamaSubjek')],['IdTutor','Tutor','select','',SEL(d.tutorList,'IdTutor','NamaPenuh')],['Harga','Yuran bulanan (RM)','number',''],['Jadual','Jadual dipersetujui','text',''],['Sesi','Sesi pakej','number',4]], x => ({ api: 'prosesAddOnHQ', args: [T_(), a.IdAddOn, x.Status, x.IdTutor, x.Harga, x.Jadual, x.IdSubjek, x.Sesi] }));
+    formModal('Proses Permohonan Add-On: ' + esc(a.SubjekDimohon), [['Status','Keputusan','select','Diluluskan',['Diluluskan','Ditolak']],['IdSubjek','Subjek','subjek',(d.subjekList.find(x => nilaiSubjek(x, 'penuh') === a.SubjekDimohon || x.NamaSubjek === a.SubjekDimohon) || {}).IdSubjek,{kunci:'IdSubjek'}],['IdTutor','Tutor','select','',SEL(d.tutorList,'IdTutor','NamaPenuh')],['Harga','Yuran bulanan (RM)','number',''],['Jadual','Jadual dipersetujui','text',''],['Sesi','Sesi pakej','number',4]], x => ({ api: 'prosesAddOnHQ', args: [T_(), a.IdAddOn, x.Status, x.IdTutor, x.Harga, x.Jadual, x.IdSubjek, x.Sesi] }));
   }
   const hqUrusReview = (id, st, p) => act('urusReviewHQ', [T_(), id, st, p], 'Testimoni dikemaskini.');
   function saveHQSettings(e) {
@@ -1871,10 +1873,9 @@ body{background:#DDEEFF}
     const jad = tbl(['Hari','Masa','Murid','Subjek','Jenis'], d.jadualSaya.map(j => [esc(j.Hari), esc(j.MasaMula + ' - ' + j.MasaTamat), esc(nm(d.muridSaya,'IdMurid',j.IdMurid,'NamaPenuh')), esc(nm(d.subjekList,'IdSubjek',j.IdSubjek,'NamaSubjek')), esc(j.JenisKelas)]));
     if (page === 'my_students') return card('Murid Saya (' + M.length + ')', tbl(['Murid','Sekolah','Tahun','Subjek','Baki sesi'], M.map(m => { const e = d.daftarSaya.filter(x => x.IdMurid === m.IdMurid); return [esc(m.NamaPenuh), esc(m.NamaSekolah), esc(m.TahunTingkatan), esc(e.map(x => nm(d.subjekList,'IdSubjek',x.IdSubjek,'NamaSubjek')).join(', ')), e.reduce((a, x) => a + Number(x.BakiSesi || 0), 0)]; })));
     if (page === 'my_schedule') return card('Jadual Mengajar', jad);
-    if (page === 'my_sessions') return card('Rekod Sesi Mengajar', tbl(['Tarikh','Murid','Subjek','Status','Pengesahan HQ'], d.sesiSaya.map(s => [esc(s.TarikhSesi), esc(nm(d.muridSaya,'IdMurid',s.IdMurid,'NamaPenuh')), esc(nm(d.subjekList,'IdSubjek',s.IdSubjek,'NamaSubjek')), badge(s.StatusSesi), badge(s.DisahkanHQ === 'Ya' ? 'Disahkan' : 'Menunggu')])), '<button class="btn btn-primary btn-sm" onclick="openRekodSesiModal()">Rekod sesi</button>');
-    if (page === 'my_reports') return card('Laporan Bulanan', tbl(['Murid','Bulan','Topik','Status',''], d.laporanSaya.map(l => [esc(nm(d.muridSaya,'IdMurid',l.IdMurid,'NamaPenuh')), esc(NAMA_BULAN[l.Bulan] + ' ' + l.Tahun), esc(l.Topik), badge(l.StatusLaporan), `<button class="btn btn-outline btn-sm" onclick='viewLaporanModal(${J(l)})'>Lihat</button>`])), '<button class="btn btn-primary btn-sm" onclick="openLaporanModal()">Hantar laporan</button>');
+    if (page === 'my_sessions') return card('Rekod Sesi Mengajar', tbl(['Tarikh','Murid','Subjek','Status','Pengesahan HQ',''], d.sesiSaya.map(s => [esc(s.TarikhSesi), esc(nm(d.muridSaya,'IdMurid',s.IdMurid,'NamaPenuh')), esc(nm(d.subjekList,'IdSubjek',s.IdSubjek,'NamaSubjek')), badge(s.StatusSesi), badge(s.DisahkanHQ === 'Ya' ? 'Disahkan' : 'Menunggu'), s.IdPembayaranElaun ? '<span class="text-xs text-muted">Dikunci</span>' : btnEdit('openEditSesi', s.IdSesi)])), '<button class="btn btn-primary btn-sm" onclick="openRekodSesiModal()">Rekod sesi</button>');
+    if (page === 'my_reports') return card('Laporan Bulanan', tbl(['Murid','Bulan','Topik','Status',''], d.laporanSaya.map(l => [esc(nm(d.muridSaya,'IdMurid',l.IdMurid,'NamaPenuh')), esc(NAMA_BULAN[l.Bulan] + ' ' + l.Tahun), esc(l.Topik), badge(l.StatusLaporan), `<button class="btn btn-outline btn-sm" onclick='viewLaporanModal(${J(l)})'>Lihat</button> ${l.StatusLaporan !== 'Diterbitkan' ? btnEdit('openEditLaporan', l.IdLaporan) : ''}`])), '<button class="btn btn-primary btn-sm" onclick="openLaporanModal()">Hantar laporan</button>');
     if (page === 'my_allowance') { const e = d.elaunBulanIni; return card('Elaun ' + NAMA_BULAN[d.bulan] + ' ' + d.tahun + ' - ' + rm(e.jumlahBersih) + ' (' + esc(e.statusBayaran) + ')', tbl(['Murid','Subjek','Sesi','Kadar','Elaun'], e.pecahan.map(p => [esc(p.namaMurid), esc(p.namaSubjek), p.sesiMengajar, rm(p.kadar), rm(p.elaun)])), '<button class="btn btn-primary btn-sm" onclick="cetakSlipElaun(STATE.data.elaunBulanIni)">Cetak Slip (A4)</button>') + card('Sejarah Bayaran Elaun', tbl(['Bulan','Sesi','Jumlah bersih','Status','Slip'], d.sejarahElaun.map(p => [esc(NAMA_BULAN[p.Bulan] + ' ' + p.Tahun), esc(p.JumlahSesi), rm(p.JumlahBersih), badge(p.StatusBayaran), butangSlip(p.IdBayarElaun)]))); }
-    if (page === 'profile') { const p = d.profil || {}; return card('Profil Tutor', tbl(['Perkara','Maklumat'], [['Nama', esc(p.NamaPenuh)], ['No. telefon', esc(p.NoTelefon)], ['Emel', esc(p.Emel)], ['Bank', esc(p.NamaBank)], ['No. akaun', esc(p.NoAkaunBank)], ['Status', badge(p.Status || '')]]) + '<p class="text-xs text-muted mt-3">Untuk membetulkan maklumat, gunakan Hak Data Saya di bahagian bawah skrin.</p>'); }
     return `<div class="stats-grid mb-4">${stat('Murid aktif', S.jumlahMurid)}${stat('Sesi bulan ini', S.sesiBulanIni)}${stat('Elaun bulan ini', rm(S.elaunBulanIni))}${stat('Status bayaran', esc(S.statusPembayaran))}</div>` + card('Jadual Mengajar', jad);
   }
 
@@ -1894,31 +1895,238 @@ body{background:#DDEEFF}
   }
   function openAddOnModal() {
     const d = STATE.data;
-    formModal('Mohon Tambah Subjek', [['IdMurid','Anak','select','',SEL(d.anakSaya,'IdMurid','NamaPenuh')],['SubjekDimohon','Subjek dimohon','select','',SEL(d.subjekList,'NamaSubjek','NamaSubjek')],['SubjekSediaAda','Subjek sedia ada','text',''],['Peringkat','Peringkat','text',''],['PilihanTutor','Pilihan tutor','select','',[['','Mana-mana tutor']].concat(SEL(d.tutorList,'NamaPenuh','NamaPenuh'))],['Nota','Nota','textarea','']], 'mohonAddOnSubjek');
+    formModal('Mohon Tambah Subjek', [['IdMurid','Anak','select','',SEL(d.anakSaya,'IdMurid','NamaPenuh')],['SubjekDimohon','Subjek dimohon','subjek','',{kunci:'penuh'}],['SubjekSediaAda','Subjek sedia ada','text',''],['Peringkat','Peringkat','text',''],['Nota','Nota','textarea','']], 'mohonAddOnSubjek');
   }
   function openFeedbackModal() {
     const d = STATE.data;
-    formModal('Maklum Balas / Tukar Tutor', [['IdMurid','Anak','select','',SEL(d.anakSaya,'IdMurid','NamaPenuh')],['IdTutor','Tutor','select','',SEL(d.tutorList,'IdTutor','NamaPenuh')],['IdSubjek','Subjek','select','',SEL(d.subjekList,'IdSubjek','NamaSubjek')],['Kategori','Kategori','select','Pengajaran',['Pengajaran','Jadual','Yuran','Lain-lain']],['Rating','Penilaian (1-5)','select',5,[1,2,3,4,5]],['Komen','Komen','textarea',''],['MohonTukarTutor','Mohon tukar tutor','select','Tidak',['Tidak','Ya']]], 'hantarFeedback');
+    if (!d.daftarAnak.length) return showToast('Belum ada subjek berdaftar untuk anak anda.');
+    formModal('Maklum Balas', [['IdDaftar','Anak dan subjek','select','',SEL(d.daftarAnak,'IdDaftar',x => nm(d.anakSaya,'IdMurid',x.IdMurid,'NamaPenuh') + ' - ' + nm(d.semuaSubjek,'IdSubjek',x.IdSubjek,'NamaSubjek'))],['Kategori','Kategori','select','Pengajaran',['Pengajaran','Jadual','Yuran','Lain-lain']],['Rating','Penilaian (1-5)','select',5,[1,2,3,4,5]],['Komen','Komen','textarea',''],['MohonTukarTutor','Mohon tukar tutor','select','Tidak',['Tidak','Ya']]], 'hantarFeedback');
   }
   function openReviewModal() {
     formModal('Testimoni Laman Web', [['NamaAnak','Nama anak (pilihan)','text',''],['Rating','Penilaian (1-5)','select',5,[1,2,3,4,5]],['Testimoni','Testimoni','textarea',''],['Cadangan','Cadangan penambahbaikan','textarea','']], 'hantarWebsiteReview');
   }
   function renderParentPages(d, page, q) {
-    const S = d.stats, A = d.anakSaya, sub = id => nm(d.subjekList, 'IdSubjek', id, 'NamaSubjek'), mur = id => nm(A, 'IdMurid', id, 'NamaPenuh'), tut = id => nm(d.tutorList, 'IdTutor', id, 'NamaPenuh');
-    if (page === 'child_classes') return card('Subjek dan Baki Sesi', tbl(['Anak','Subjek','Tutor','Pakej','Digunakan','Baki'], d.daftarAnak.map(x => [esc(mur(x.IdMurid)), esc(sub(x.IdSubjek)), esc(tut(x.IdTutor)), x.JumlahSesiPakej, x.SesiDigunakan, `<b>${esc(x.BakiSesi)}</b>`])));
+    const S = d.stats, A = d.anakSaya, sub = id => nm(d.semuaSubjek, 'IdSubjek', id, 'NamaSubjek'), mur = id => nm(A, 'IdMurid', id, 'NamaPenuh'), tut = id => nm(d.tutorList, 'IdTutor', id, 'NamaPenuh');
+    if (page === 'child_classes') return card('Subjek dan Baki Sesi', tbl(['Anak','Subjek','Tutor','Pakej','Digunakan','Baki'], d.daftarAnak.map(x => [esc(mur(x.IdMurid)), esc(sub(x.IdSubjek)), esc(tut(x.IdTutor)), x.JumlahSesiPakej, x.SesiDigunakan, `<b>${esc(x.BakiSesi)}</b>`]))) + card('Maklumat Anak', tbl(['Nama','Peringkat','Sekolah',''], A.map(m => [esc(m.NamaPenuh), esc(m.PeringkatSekolah + ' ' + (m.TahunTingkatan || '')), esc(m.NamaSekolah), btnEdit('openEditAnak', m.IdMurid)])));
     if (page === 'child_schedule') return card('Jadual Kelas', tbl(['Hari','Masa','Anak','Subjek','Tutor','Jenis'], d.jadualAnak.map(j => [esc(j.Hari), esc(j.MasaMula + ' - ' + j.MasaTamat), esc(mur(j.IdMurid)), esc(sub(j.IdSubjek)), esc(tut(j.IdTutor)), esc(j.JenisKelas)])));
     if (page === 'child_reports') return card('Laporan Bulanan', tbl(['Anak','Bulan','Subjek','Topik',''], d.laporanAnak.map(l => [esc(mur(l.IdMurid)), esc(NAMA_BULAN[l.Bulan] + ' ' + l.Tahun), esc(sub(l.IdSubjek)), esc(l.Topik), `<button class="btn btn-outline btn-sm" onclick='viewLaporanModal(${J(l)})'>Lihat</button>`])));
     if (page === 'parent_fees') { const b = d.bankHQ || {}; return card('Maklumat Pembayaran', kotakBayaran(b)) + card('Invois Yuran', tbl(['No. invois','Bulan','Jumlah','Status',''], d.invoisAnak.map(i => [esc(i.NoInvois), esc(NAMA_BULAN[i.Bulan] + ' ' + i.Tahun), rm(i.JumlahPerluBayar), badge(i.StatusYuran), (i.StatusYuran === 'Belum Dibayar' || i.StatusYuran === 'Pembayaran Sebahagian') ? `<button class="btn btn-primary btn-sm" onclick='openBuktiModal(${J(i)})'>Hantar bukti</button>` : '']))) + card('Sejarah Bayaran', tbl(['Tarikh','Jumlah','Status','Bukti saya','Resit rasmi'], d.bayaranAnak.map(p => [esc(p.TarikhBayar), rm(p.JumlahBayar), badge(p.StatusPengesahan), pautanBukti(p), p.NoResit ? `<button class="btn btn-outline btn-sm" onclick='cetakResitYuran(${J(p)})'>Resit ${esc(p.NoResit)}</button>` : '-']))); }
-    if (page === 'parent_addon') return card('Permohonan Tambah Subjek', tbl(['Anak','Subjek','Status','Tarikh'], d.addOnSaya.map(a => [esc(mur(a.IdMurid)), esc(a.SubjekDimohon), badge(a.Status), esc(a.TarikhMohon)])), '<button class="btn btn-primary btn-sm" onclick="openAddOnModal()">Mohon subjek</button>');
-    if (page === 'parent_feedback') return card('Maklum Balas', tbl(['Kategori','Penilaian','Komen','Respons HQ','Status'], d.feedbackSaya.map(f => [esc(f.Kategori), esc(f.Rating) + '/5', esc(f.Komen), esc(f.ResponsHQ || '-'), badge(f.Status || 'Baharu')])), '<button class="btn btn-primary btn-sm" onclick="openFeedbackModal()">Hantar maklum balas</button>');
-    if (page === 'parent_review') return card('Testimoni Laman Web', tbl(['Penilaian','Testimoni','Status'], d.reviewSaya.map(r => [esc(r.Rating) + '/5', esc(r.Testimoni), badge(r.StatusLulus)])), '<button class="btn btn-primary btn-sm" onclick="openReviewModal()">Tulis testimoni</button>');
+    if (page === 'parent_addon') return card('Permohonan Tambah Subjek', tbl(['Anak','Subjek','Status','Tarikh',''], d.addOnSaya.map(a => [esc(mur(a.IdMurid)), esc(a.SubjekDimohon), badge(a.Status), esc(a.TarikhMohon), a.Status === 'Permohonan Diterima' ? btnEdit('openEditAddOn', a.IdAddOn) : ''])), '<button class="btn btn-primary btn-sm" onclick="openAddOnModal()">Mohon subjek</button>');
+    if (page === 'parent_feedback') return card('Maklum Balas', tbl(['Kategori','Penilaian','Komen','Respons HQ','Status',''], d.feedbackSaya.map(f => [esc(f.Kategori), esc(f.Rating) + '/5', esc(f.Komen), esc(f.ResponsHQ || '-'), badge(f.Status || 'Baharu'), f.ResponsHQ ? '' : btnEdit('openEditFeedback', f.IdFeedback)])), '<button class="btn btn-primary btn-sm" onclick="openFeedbackModal()">Hantar maklum balas</button>');
+    if (page === 'parent_review') return card('Testimoni Laman Web', tbl(['Penilaian','Testimoni','Status',''], d.reviewSaya.map(r => [esc(r.Rating) + '/5', esc(r.Testimoni), badge(r.StatusLulus), btnEdit('openEditReview', r.IdReview)])), '<button class="btn btn-primary btn-sm" onclick="openReviewModal()">Tulis testimoni</button>');
     return `<div class="stats-grid mb-4">${stat('Bilangan anak', S.bilAnak)}${stat('Subjek aktif', S.bilSubjek)}${stat('Baki sesi', S.sesiBerbaki)}${stat('Yuran bulan ini', rm(S.jumlahYuran))}${stat('Status bayaran', esc(S.statusPembayaran))}${stat('Laporan', S.bilLaporan)}</div>` + card('Jadual Kelas Anak', tbl(['Hari','Masa','Anak','Subjek'], d.jadualAnak.map(j => [esc(j.Hari), esc(j.MasaMula + ' - ' + j.MasaTamat), esc(mur(j.IdMurid)), esc(sub(j.IdSubjek))])));
+  }
+
+  // =========================================================================
+  // v2.8: LUPA KATA LALUAN, PROFIL, RESUME, SUBJEK BERKUMPULAN, KEMASKINI
+  // =========================================================================
+  const KUMPULAN = ['KAFA','UPKK','Subjek Teras','Subjek Dini','PSRA','SDEA','Pakej Mengaji','UPKK Berkumpulan','PSRA Berkumpulan'];
+  const senaraiKumpulan = list => KUMPULAN.filter(k => list.some(s => s.Kategori === k)).concat([...new Set(list.map(s => s.Kategori))].filter(k => !KUMPULAN.includes(k)));
+  const subAktif = () => (STATE.data.subjekList || []).filter(s => s.Status !== 'Tidak Aktif');
+  const nilaiSubjek = (s, kunci) => kunci === 'penuh' ? s.NamaSubjek + ' (' + s.Kategori + ')' : s[kunci];
+
+  // Medan borang: "Subjek Umum" dahulu, kemudian "Subjek Khusus"
+  function medanSubjek(n, v, o) {
+    const list = subAktif(), semua = STATE.data.subjekList;
+    const pilih = semua.find(s => String(nilaiSubjek(s, o.kunci)) === String(v));
+    if (pilih && !list.includes(pilih)) list.push(pilih);
+    const kump = senaraiKumpulan(list), k = pilih ? pilih.Kategori : kump[0];
+    STATE._sub = { list, o };
+    return `<div class="form-group"><label for="g_${n}">Subjek Umum</label><select id="g_${n}" onchange="tukarKumpulan('${n}')">${kump.map(x => `<option ${x === k ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
+      <div class="form-group"><label for="f_${n}">Subjek Khusus</label><select id="f_${n}" onchange="isiLalaiSubjek(this.value)">${pilihanKhusus(k, v)}</select></div>`;
+  }
+  function pilihanKhusus(k, v) {
+    const { list, o } = STATE._sub;
+    return list.filter(s => s.Kategori === k).map(s => `<option value="${esc(nilaiSubjek(s, o.kunci))}" ${String(nilaiSubjek(s, o.kunci)) === String(v) ? 'selected' : ''}>${esc(s.NamaSubjek)}</option>`).join('');
+  }
+  function tukarKumpulan(n) { G('f_' + n).innerHTML = pilihanKhusus(G('g_' + n).value, ''); isiLalaiSubjek(G('f_' + n).value); }
+  // Borang daftar subjek: isi yuran, elaun dan sesi mengikut tetapan subjek
+  function isiLalaiSubjek(id) {
+    if (!STATE._sub || !STATE._sub.o.lalai) return;
+    const s = STATE.data.subjekList.find(x => x.IdSubjek === id) || {};
+    [['HargaBulanan', s.KadarYuran], ['KadarElaunSesi', s.KadarElaun], ['JumlahSesiPakej', s.SesiPakejDefault]].forEach(([f, v]) => { if (G('f_' + f)) G('f_' + f).value = Number(v) > 0 ? v : ''; });
+  }
+
+  // ---------- Halaman subjek admin ----------
+  function halamanSubjek(d) {
+    const k = STATE.kumpulan, semua = d.subjekList;
+    if (!k) return card('Subjek Umum', `<p class="text-sm text-muted mb-4">Tekan satu kumpulan untuk melihat subjek khususnya.</p><div class="stats-grid">${KUMPULAN.concat(senaraiKumpulan(semua).filter(x => !KUMPULAN.includes(x))).map(x => `<button class="stat-card pilih-kump" data-k="${esc(x)}" onclick="bukaKumpulan(this.dataset.k)"><div class="stat-icon blue"></div><div><div class="stat-val" style="font-size:16px">${esc(x)}</div><div class="stat-label">${semua.filter(s => s.Kategori === x && s.Status !== 'Tidak Aktif').length} subjek</div></div></button>`).join('')}</div>`, '<button class="btn btn-primary btn-sm" onclick="openSubjekModal()">+ Tambah Subjek</button>');
+    const L = semua.filter(s => s.Kategori === k);
+    return card('Subjek Khusus: ' + esc(k), tbl(['Nama Subjek','Peringkat','Yuran/Bln','Elaun/Sesi','Sesi','Tempoh','Status','Tindakan'], L.map(s => [`<b>${esc(s.NamaSubjek)}</b>`, esc(s.Peringkat), Number(s.KadarYuran) > 0 ? rm(s.KadarYuran) : '<span class="text-xs text-muted">Belum ditetapkan</span>', Number(s.KadarElaun) > 0 ? rm(s.KadarElaun) : '<span class="text-xs text-muted">Kadar lalai</span>', esc(s.SesiPakejDefault), esc(s.TempohMinit) + ' min', badge(s.Status || 'Aktif'), `<div class="flex gap-2"><button class="btn btn-outline btn-sm" onclick='openSubjekModal(${J(s)})'>Edit</button><button class="btn btn-danger btn-sm" data-id="${esc(s.IdSubjek)}" onclick="removeSubjek(this.dataset.id)">Padam</button></div>`])),
+      `<div class="flex gap-2"><button class="btn btn-outline btn-sm" onclick="bukaKumpulan('')">&larr; Subjek Umum</button><button class="btn btn-primary btn-sm" onclick="openSubjekModal()">+ Tambah Subjek</button></div>`);
+  }
+  function bukaKumpulan(k) { STATE.kumpulan = k; renderCurrentPage(); }
+
+  // ---------- Edit rekod ----------
+  function openEditDaftar(id) {
+    const d = STATE.data, e = d.daftarList.find(x => x.IdDaftar === id);
+    formModal('Kemaskini Pendaftaran Subjek', [['IdSubjek','Subjek','subjek',e.IdSubjek,{kunci:'IdSubjek'}],['IdPakej','Pakej','select',e.IdPakej,[['','Tiada pakej']].concat(SEL(d.pakejList,'IdPakej','NamaPakej'))],['IdTutor','Tutor','select',e.IdTutor,SEL(d.tutorList,'IdTutor','NamaPenuh')],['HargaBulanan','Yuran bulanan (RM)','number',e.HargaBulanan],['KadarElaunSesi','Elaun sesi (RM)','number',e.KadarElaunSesi],['JumlahSesiPakej','Jumlah sesi pakej','number',e.JumlahSesiPakej],['Status','Status','select',e.Status,['Aktif','Tidak Aktif']]], 'kemaskiniDaftar', { IdDaftar: id });
+  }
+  function openEditSesi(id) {
+    const d = STATE.data, s = (d.sesiList || d.sesiSaya).find(x => x.IdSesi === id);
+    formModal('Kemaskini Sesi', [['TarikhSesi','Tarikh sesi (DD/MM/YYYY)','text',s.TarikhSesi],['MasaMula','Masa mula','time',s.MasaMula],['MasaTamat','Masa tamat','time',s.MasaTamat],['Catatan','Catatan','text',s.Catatan]], 'kemaskiniSesi', { IdSesi: id });
+  }
+  function openEditJadual(id) {
+    const j = STATE.data.jadualList.find(x => x.IdJadual === id);
+    formModal('Kemaskini Jadual', [['Hari','Hari','select',j.Hari,HARI],['MasaMula','Masa mula','time',j.MasaMula],['MasaTamat','Masa tamat','time',j.MasaTamat],['TempohMinit','Tempoh (minit)','number',j.TempohMinit],['JenisKelas','Jenis kelas','select',j.JenisKelas,['Online','Bersemuka']],['Status','Status','select',j.Status,['Aktif','Tidak Aktif']]], 'saveJadual', { IdJadual: id, IdDaftar: j.IdDaftar, IdMurid: j.IdMurid, IdTutor: j.IdTutor, IdSubjek: j.IdSubjek });
+  }
+  function openEditInvois(id) {
+    const i = STATE.data.invoisList.find(x => x.IdInvois === id);
+    formModal('Kemaskini Invois ' + esc(i.NoInvois), [['JumlahAsal','Yuran (RM)','number',i.JumlahAsal],['CajTambahan','Caj tambahan (RM)','number',i.CajTambahan],['Diskaun','Diskaun (RM)','number',i.Diskaun],['TarikhAkhir','Tarikh akhir (DD/MM/YYYY)','text',i.TarikhAkhir]], 'kemaskiniInvois', { IdInvois: id });
+  }
+  function openEditLaporan(id) {
+    const d = STATE.data, l = (d.laporanList || d.laporanSaya).find(x => x.IdLaporan === id);
+    formModal('Kemaskini Laporan', [['BilSesi','Bilangan sesi','number',l.BilSesi],['TarikhKelas','Tarikh kelas','text',l.TarikhKelas],['Topik','Topik','text',l.Topik],['TahapPenguasaan','Tahap penguasaan','select',l.TahapPenguasaan,['Cemerlang','Baik','Sederhana','Perlu Bimbingan']],['Prestasi','Prestasi','text',l.Prestasi],['Kekuatan','Kekuatan','textarea',l.Kekuatan],['Kelemahan','Kelemahan','textarea',l.Kelemahan],['Cadangan','Cadangan','textarea',l.Cadangan],['KerjaRumah','Kerja rumah','textarea',l.KerjaRumah],['UlasanTutor','Ulasan tutor','textarea',l.UlasanTutor]], 'hantarLaporanMengajar', { IdLaporan: id, IdTutor: l.IdTutor });
+  }
+  function openEditAnak(id) {
+    const m = STATE.data.anakSaya.find(x => x.IdMurid === id);
+    const f = [['NamaPenuh','Nama murid'],['TarikhLahir','Tarikh lahir (DD/MM/YYYY)'],['Umur','Umur'],['NamaSekolah','Nama sekolah'],['TahunTingkatan','Tahun / tingkatan'],['NamaIbu','Nama ibu'],['NamaBapa','Nama bapa'],['NamaPenjaga','Nama penjaga'],['NoTelIbuBapa','No. tel ibu bapa'],['EmelIbuBapa','Emel ibu bapa']].map(x => [x[0], x[1], 'text', m[x[0]]]);
+    f.splice(3, 0, ['PeringkatSekolah','Peringkat','select',m.PeringkatSekolah,['Sekolah Rendah','Sekolah Menengah']]);
+    formModal('Kemaskini Maklumat Anak', f, 'kemaskiniAnak', { IdMurid: id });
+  }
+  function openEditFeedback(id) {
+    const x = STATE.data.feedbackSaya.find(f => f.IdFeedback === id);
+    formModal('Kemaskini Maklum Balas', [['Kategori','Kategori','select',x.Kategori,['Pengajaran','Jadual','Yuran','Lain-lain']],['Rating','Penilaian (1-5)','select',x.Rating,[1,2,3,4,5]],['Komen','Komen','textarea',x.Komen],['MohonTukarTutor','Mohon tukar tutor','select',x.MohonTukarTutor,['Tidak','Ya']]], 'kemaskiniFeedback', { IdFeedback: id });
+  }
+  function openEditAddOn(id) {
+    const a = STATE.data.addOnSaya.find(x => x.IdAddOn === id);
+    formModal('Kemaskini Permohonan', [['SubjekDimohon','Subjek','subjek',a.SubjekDimohon,{kunci:'penuh'}],['Nota','Nota','textarea',a.Nota]], 'kemaskiniAddOn', { IdAddOn: id });
+  }
+  function openEditReview(id) {
+    const r = STATE.data.reviewSaya.find(x => x.IdReview === id);
+    formModal('Kemaskini Testimoni', [['NamaAnak','Nama anak (pilihan)','text',r.NamaAnak],['Rating','Penilaian (1-5)','select',r.Rating,[1,2,3,4,5]],['Testimoni','Testimoni','textarea',r.Testimoni],['Cadangan','Cadangan penambahbaikan','textarea',r.Cadangan]], 'kemaskiniReview', { IdReview: id });
+  }
+  const btnEdit = (fn, id, label) => `<button class="btn btn-outline btn-sm" data-id="${esc(id)}" onclick="${fn}(this.dataset.id)">${label || 'Edit'}</button>`;
+
+  // ---------- Profil, gambar & resume ----------
+  const GAMBAR_SAH = /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
+  const avatar = (foto, nama, saiz) => GAMBAR_SAH.test(foto || '')
+    ? `<img class="avatar" style="width:${saiz}px;height:${saiz}px" src="${foto}" alt="">`
+    : `<span class="avatar" style="width:${saiz}px;height:${saiz}px;font-size:${Math.round(saiz * .42)}px">${esc(String(nama || '?').charAt(0))}</span>`;
+  function halamanProfil(d) {
+    const p = d.saya, r = p.resume || {};
+    const inp = (id, label, v, extra) => `<div class="form-group"><label for="p_${id}">${label}</label><input id="p_${id}" class="input" value="${esc(v)}" ${extra || ''}></div>`;
+    const area = (id, label, v) => `<div class="form-group" style="grid-column:1/-1"><label for="r_${id}">${label}</label><textarea id="r_${id}" rows="3" maxlength="1500">${esc(v || '')}</textarea></div>`;
+    let h = card('Gambar Profil', `<div class="flex items-center gap-3" style="flex-wrap:wrap">${avatar(p.Foto, p.NamaPenuh, 96)}<div>
+        <label class="btn btn-primary btn-sm">Pilih gambar<input id="fotoInput" type="file" accept="image/*" class="hidden" onchange="muatNaikFoto(this.files[0])"></label>
+        ${p.Foto ? '<button class="btn btn-outline btn-sm" onclick="buangFoto()">Buang gambar</button>' : ''}
+        <p class="text-xs text-muted mt-2">Gambar dipotong segi empat dan dikecilkan secara automatik.</p></div></div>`);
+    h += card('Maklumat Diri', `<p class="text-sm mb-3">ID log masuk: <b>${esc(p.IdLogin)}</b></p><form id="profilForm" onsubmit="simpanProfilSaya(event)"><div class="form-grid">
+      ${inp('NamaPenuh','Nama penuh',p.NamaPenuh,'required')}${inp('NoTelefon','No. telefon',p.NoTelefon)}${inp('Emel','Emel (untuk lupa kata laluan)',p.Emel,'type="email"')}
+      ${p.jenis && p.jenis !== 'Staf' ? inp('Alamat','Alamat',p.Alamat) : ''}
+      ${p.jenis === 'Tutor' ? inp('NoKP','No. kad pengenalan',p.NoKP,'inputmode="numeric"') : ''}
+      ${p.jenis === 'IbuBapa' ? `<div class="form-group"><label for="p_Hubungan">Hubungan</label><select id="p_Hubungan">${['Ibu','Bapa','Penjaga'].map(x => `<option ${x === p.Hubungan ? 'selected' : ''}>${x}</option>`).join('')}</select></div>` : ''}
+      ${p.jenis === 'Tutor' || p.jenis === 'Staf' ? inp('NamaBank','Nama bank',p.NamaBank) + inp('NoAkaunBank','No. akaun bank',p.NoAkaunBank,'inputmode="numeric"') : ''}
+      <div class="form-group"><label for="p_kata">Kata laluan semasa (hanya jika tukar emel)</label><input id="p_kata" type="password" class="input" autocomplete="current-password"></div>
+      </div><button class="btn btn-primary mt-4">Simpan Maklumat</button></form>`);
+    if (d.role === 'HQ' || d.role === 'Tutor') h += card('Resume Saya (dipaparkan kepada ibu bapa)', `<form id="resumeForm" onsubmit="simpanResumeSaya(event)"><div class="form-grid">
+      ${area('Ringkasan','Ringkasan diri',r.Ringkasan)}${area('Kelulusan','Kelulusan akademik',r.Kelulusan)}${area('Pengalaman','Pengalaman mengajar / kerja',r.Pengalaman)}${area('Kepakaran','Subjek / kepakaran',r.Kepakaran)}
+      <div class="form-group" style="grid-column:1/-1"><label for="r_Fail">Lampiran resume (PDF, maksimum 3MB, pilihan)</label><input id="r_Fail" type="file" accept="application/pdf" class="input">
+      ${p.adaFailResume ? `<div class="flex gap-2 items-center mt-2">${btnEdit('lihatResumeFail', p.IdPengguna, 'Lihat PDF semasa')}<label class="chk"><input type="checkbox" id="r_Buang"><span>Buang PDF ini</span></label></div>` : ''}</div></div>
+      <label class="chk mt-3"><input type="checkbox" id="r_Papar" ${r.Papar === 'Tidak' ? '' : 'checked'}><span>Paparkan resume saya kepada ibu bapa (jangan masukkan no. kad pengenalan atau alamat dalam resume/PDF)</span></label>
+      <button class="btn btn-primary mt-3">Simpan Resume</button></form>`);
+    return h;
+  }
+  async function simpanDanMuat(fn, args, msg) {
+    if (STATE.busy) return;
+    STATE.busy = true; showLoader(true);
+    try { await callServer(fn, args); showToast(msg); G('pageContent').innerHTML = ''; await reloadBootstrap(true); }
+    catch (x) { showToast('Ralat: ' + x); } finally { STATE.busy = false; showLoader(false); }
+  }
+  function simpanProfilSaya(e) {
+    e.preventDefault(); const o = {};
+    ['NamaPenuh','NoTelefon','Emel','Alamat','NoKP','Hubungan','NamaBank','NoAkaunBank','kata'].forEach(k => { if (G('p_' + k)) o[k] = G('p_' + k).value; });
+    simpanDanMuat('simpanProfilSendiri', [T_(), o], 'Maklumat disimpan.');
+  }
+  async function simpanResumeSaya(e) {
+    e.preventDefault(); const o = {};
+    ['Ringkasan','Kelulusan','Pengalaman','Kepakaran'].forEach(k => o[k] = G('r_' + k).value);
+    o.Papar = G('r_Papar').checked ? 'Ya' : 'Tidak';
+    o.BuangFail = !!(G('r_Buang') && G('r_Buang').checked);
+    const file = G('r_Fail').files[0];
+    if (file && file.type !== 'application/pdf') return showToast('Sila pilih fail PDF.');
+    try { if (file) o.Fail = await bacaBukti(file); } catch (x) { return showToast('Ralat: ' + x); }
+    simpanDanMuat('simpanResume', [T_(), o], 'Resume disimpan.');
+  }
+  async function muatNaikFoto(file) {
+    if (!file) return;
+    let url;
+    try {
+      const img = await createImageBitmap(file), s = Math.min(img.width, img.height), cv = document.createElement('canvas');
+      cv.width = cv.height = 256;
+      const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, 256, 256);
+      c.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 256, 256);
+      for (let q = .85; q > .2; q -= .15) { url = cv.toDataURL('image/jpeg', q); if (url.length <= 45000) break; }
+    } catch (e) { return showToast('Gambar tidak dapat dibaca. Guna JPG atau PNG.'); }
+    simpanDanMuat('simpanFoto', [T_(), url], 'Gambar profil dikemaskini.');
+  }
+  function buangFoto() { if (confirm('Buang gambar profil?')) simpanDanMuat('simpanFoto', [T_(), ''], 'Gambar dibuang.'); }
+  function kadResume(u) {
+    const r = u.resume || {};
+    const bahagian = [['Ringkasan','Ringkasan'],['Kelulusan','Kelulusan'],['Pengalaman','Pengalaman'],['Kepakaran','Kepakaran']].filter(x => r[x[0]]).map(x => `<div class="mt-2"><div class="text-xs font-bold">${x[1]}</div><div class="text-sm" style="white-space:pre-line">${esc(r[x[0]])}</div></div>`).join('');
+    return `<div class="card mb-4"><div class="flex items-center gap-3">${avatar(u.Foto, u.NamaPenuh, 64)}<div><div class="font-bold">${esc(u.NamaPenuh)}</div><span class="badge badge-info">${esc(u.Jawatan)}</span></div></div>${bahagian || '<p class="text-sm text-muted mt-2">Resume belum diisi.</p>'}${u.adaFail ? '<div class="mt-3">' + btnEdit('lihatResumeFail', u.IdPengguna, 'Lihat resume (PDF)') + '</div>' : ''}</div>`;
+  }
+  const halamanResume = (d, q) => {
+    const L = (d.resumeList || []).filter(u => !q || u.NamaPenuh.toLowerCase().includes(q));
+    return card('Guru &amp; Admin Kami', `<p class="text-sm text-muted">${d.role === 'HQ' ? 'Resume admin dan tutor. Hanya yang ditanda "Paparkan" kelihatan kepada ibu bapa. Admin mengisi resume sendiri di Profil Saya.' : 'Kenali guru dan admin Nurfa Learning Centre.'}</p>`) +
+      (L.map(u => kadResume(u)).join('') || card('Resume', '<p class="text-sm text-muted">Belum ada resume dipaparkan.</p>'));
+  };
+  async function lihatResumeFail(id) {
+    showLoader(true);
+    try {
+      const f = await callServer('getResumeFail', [STATE.token, id]);
+      if (STATE.resumeUrl) URL.revokeObjectURL(STATE.resumeUrl);
+      STATE.resumeUrl = URL.createObjectURL(new Blob([Uint8Array.from(atob(f.data), c => c.charCodeAt(0))], { type: 'application/pdf' }));
+      openModal('Resume', `<p class="text-sm">Fail PDF sedia dimuat turun.</p><a class="btn btn-primary mt-3" style="text-decoration:none" href="${STATE.resumeUrl}" download="${esc(f.nama)}">Muat turun PDF</a>`);
+    } catch (e) { showToast('Ralat: ' + e); } finally { showLoader(false); }
+  }
+
+  // ---------- Lupa kata laluan ----------
+  function bukaLupaKata() {
+    openModal('Lupa Kata Laluan', `<form onsubmit="hantarKodReset(event)"><div class="form-group mb-3"><label for="lpId">ID Pengguna</label><input id="lpId" class="input" autocapitalize="none" value="${esc(G('loginEmail').value)}" required></div>
+      <button class="btn btn-primary">Hantar kod ke emel saya</button></form>
+      <p class="text-xs text-muted mt-3">Tiada emel berdaftar? <a href="#" onclick="bukaBantuanReset();return false">Minta bantuan admin</a></p>`);
+  }
+  async function hantarKodReset(e) {
+    e.preventDefault(); const id = G('lpId').value.trim(); showLoader(true);
+    try {
+      await callServer('mintaKodReset', [id]);
+      openModal('Tetapkan Kata Laluan Baharu', `<p class="text-sm mb-3">Jika ID <b>${esc(id)}</b> mempunyai emel berdaftar, kod 6 digit telah dihantar. Semak juga folder spam.</p>
+        <form onsubmit="hantarReset(event)" data-id="${esc(id)}"><div class="form-group mb-3"><label for="lpKod">Kod 6 digit</label><input id="lpKod" class="input" inputmode="numeric" maxlength="6" required></div>
+        <div class="form-group mb-3"><label for="lpBaru">Kata laluan baharu</label><input id="lpBaru" type="password" class="input" autocomplete="new-password" required></div>
+        <div class="form-group mb-3"><label for="lpSah">Sahkan kata laluan baharu</label><input id="lpSah" type="password" class="input" autocomplete="new-password" required></div>
+        <p class="text-xs text-muted mb-3">Sekurang-kurangnya 7 aksara dengan huruf besar, huruf kecil dan nombor.</p><button class="btn btn-primary">Tukar kata laluan</button></form>
+        <p class="text-xs text-muted mt-3">Kod tidak sampai? <a href="#" onclick="bukaBantuanReset();return false">Minta bantuan admin</a></p>`);
+      G('modalContainer').dataset.id = id;
+    } catch (x) { showToast('Ralat: ' + x); } finally { showLoader(false); }
+  }
+  async function hantarReset(e) {
+    e.preventDefault(); const id = e.target.dataset.id;
+    if (G('lpBaru').value !== G('lpSah').value) return showToast('Pengesahan kata laluan tidak sepadan.');
+    showLoader(true);
+    try { await callServer('resetKataLaluan', [id, G('lpKod').value, G('lpBaru').value]); closeModal(); G('loginEmail').value = id; showToast('Kata laluan ditukar. Sila log masuk.'); }
+    catch (x) { showToast('Ralat: ' + x); } finally { showLoader(false); }
+  }
+  function bukaBantuanReset() {
+    const id = G('lpId') ? G('lpId').value : (G('modalContainer').dataset.id || G('loginEmail').value);
+    openModal('Minta Bantuan Admin', `<form onsubmit="hantarBantuan(event)"><div class="form-group mb-3"><label for="bnId">ID Pengguna</label><input id="bnId" class="input" value="${esc(id)}" required></div>
+      <div class="form-group mb-3"><label for="bnTel">No. telefon anda</label><input id="bnTel" class="input" inputmode="tel" required></div><button class="btn btn-primary">Hantar permintaan</button></form>`);
+  }
+  async function hantarBantuan(e) {
+    e.preventDefault(); showLoader(true);
+    try { await callServer('mintaBantuanReset', [G('bnId').value, G('bnTel').value]); closeModal(); showToast('Permintaan dihantar. Admin akan menghubungi anda.'); }
+    catch (x) { showToast('Ralat: ' + x); } finally { showLoader(false); }
+  }
+  function medanTutorDaftar() {
+    const t = G('regPeranan').value === 'Tutor';
+    G('regTutorExtra').classList.toggle('hidden', !t);
+    ['regKP','regBank','regAkaun','regAlamat'].forEach(i => G(i).required = t);
   }
 
   // =========================================================================
   // TAMBAHAN: IKON, PDPA, DAFTAR, PWA, SANDARAN
   // =========================================================================
-  const APP_VER = '2.7.0', APP_BUILD = '2026-12-13';
+  const APP_VER = '2.8.0', APP_BUILD = '2026-12-16';
   const CFG = window.NURFA_CONFIG || {};
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function ico(id){
@@ -2009,8 +2217,8 @@ body{background:#DDEEFF}
     if(!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{7,}$/.test(document.getElementById('regPwd').value)){showToast('Kata laluan mesti 7 aksara atau lebih dengan huruf besar, kecil dan nombor.');return;}
     if(document.getElementById('regPwd').value!==document.getElementById('regPwd2').value){showToast('Pengesahan kata laluan tidak sepadan.');return;}
     showLoader(true);
-    try{await callServer('register',[{nama:g('regNama').toUpperCase(),telefon:g('regTel'),idLogin:g('regId').toLowerCase(),emel:g('regEmel').toLowerCase(),peranan:g('regPeranan'),kata:document.getElementById('regPwd').value,persetujuan:document.getElementById('regSetuju').checked,versiNotis:APP_VER}]);
-      e.target.reset();authTab('in');showToast('Pendaftaran diterima. Sila tunggu pengesahan HQ.');}
+    try{await callServer('register',[{nama:g('regNama').toUpperCase(),telefon:g('regTel'),idLogin:g('regId').toLowerCase(),emel:g('regEmel').toLowerCase(),peranan:g('regPeranan'),alamat:g('regAlamat'),noKP:g('regKP'),namaBank:g('regBank'),noAkaun:g('regAkaun'),kata:document.getElementById('regPwd').value,persetujuan:document.getElementById('regSetuju').checked,versiNotis:APP_VER}]);
+      e.target.reset();medanTutorDaftar();authTab('in');showToast('Pendaftaran diterima. Sila tunggu pengesahan HQ.');}
     catch(err){showToast('Ralat: '+err);}finally{showLoader(false);}
   }
   // Tamat sesi apabila tidak aktif (30 minit)
