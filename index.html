@@ -314,6 +314,7 @@
     .resit .r-logo { width: 27mm; height: 27mm; object-fit: contain; margin: 0 auto 3mm; }
     .resit h1 { font-size: 31px; font-weight: 800; color: #1b3a63; margin: 0; }
     .resit .r-sub { font-size: 18px; }
+    .resit .r-alamat { font-size: 12.5px; color: #4a5568; margin-top: 2mm; line-height: 1.6; }
     .resit .r-garis { width: 45%; margin: 5mm auto; border-top: 2px solid #b9c2cf; }
     .resit h2 { font-size: 21px; font-weight: 800; color: #1b3a63; margin: 0; }
     .resit .r-en { font-size: 14px; color: #4a5568; }
@@ -1366,13 +1367,24 @@ body{background:#DDEEFF}
       const st = d.settings;
       return `
         <div class="card mb-4">
+          <div class="card-header"><div class="card-title">Maklumat Pada Resit Yuran & Slip Gaji</div></div>
+          <form onsubmit="saveHQSettings(event)" class="form-grid">
+            <div class="form-group"><label>Nama pusat</label><input name="NAMA_PUSAT" class="input" value="${esc(st.NAMA_PUSAT || NAMA_PUSAT_LALAI)}" required /></div>
+            <div class="form-group"><label>No. telefon / WhatsApp</label><input name="NO_WHATSAPP_HQ" type="tel" class="input" value="${esc(st.NO_WHATSAPP_HQ || '')}" /></div>
+            <div class="form-group"><label>Emel</label><input name="EMEL_HQ" type="email" class="input" value="${esc(st.EMEL_HQ || '')}" /></div>
+            <div class="form-group"><label>Laman web</label><input name="URL_WEBSITE_RASMI" class="input" value="${esc(st.URL_WEBSITE_RASMI || '')}" /></div>
+            <div class="form-group" style="grid-column:1/-1"><label>Alamat</label><textarea name="ALAMAT_HQ" class="input" rows="2">${esc(st.ALAMAT_HQ || '')}</textarea></div>
+            <div class="form-group" style="grid-column:1/-1; align-items:flex-end"><button type="submit" class="btn btn-primary">Simpan Maklumat</button></div>
+          </form>
+        </div>
+
+        <div class="card mb-4">
           <div class="card-header"><div class="card-title">Tetapan Bank HQ, QR Bayaran & Kadar Elaun Default</div></div>
           <form onsubmit="saveHQSettings(event)" class="form-grid">
             <div class="form-group"><label>Nama Bank HQ</label><input name="NAMA_BANK_HQ" class="input" value="${esc(st.NAMA_BANK_HQ || '')}" /></div>
             <div class="form-group"><label>Nama Pemegang Akaun HQ</label><input name="NAMA_AKAUN_HQ" class="input" value="${esc(st.NAMA_AKAUN_HQ || '')}" /></div>
             <div class="form-group"><label>Nombor Akaun HQ</label><input name="NO_AKAUN_HQ" class="input" value="${esc(st.NO_AKAUN_HQ || '')}" /></div>
             <div class="form-group"><label>URL / Base64 QR Pembayaran HQ</label><input name="QR_BAYARAN_URL" class="input" value="${esc(st.QR_BAYARAN_URL || '')}" /></div>
-            <div class="form-group"><label>URL Website Rasmi Nurfa Learning Centre</label><input name="URL_WEBSITE_RASMI" class="input" value="${esc(st.URL_WEBSITE_RASMI || '')}" /></div>
             <div class="form-group"><label>Kadar Elaun Sekolah Rendah (RM/Sesi)</label><input type="number" name="KADAR_ELAUN_RENDAH" class="input" value="${esc(st.KADAR_ELAUN_RENDAH || 20)}" /></div>
             <div class="form-group"><label>Kadar Elaun Sekolah Menengah (RM/Sesi)</label><input type="number" name="KADAR_ELAUN_MENENGAH" class="input" value="${esc(st.KADAR_ELAUN_MENENGAH || 25)}" /></div>
             <div class="form-group"><label>Kadar Elaun Mengaji Pakej A (RM/Sesi)</label><input type="number" name="KADAR_ELAUN_MENGAJI_A" class="input" value="${esc(st.KADAR_ELAUN_MENGAJI_A || 25)}" /></div>
@@ -1652,8 +1664,19 @@ body{background:#DDEEFF}
     const sen = Math.round(Number(v || 0) * 100), r = Math.floor(sen / 100), c = sen % 100;
     return (r ? ejaNombor(r) : 'Kosong') + (c ? ' dan ' + ejaNombor(c) + ' Sen' : '') + ' Sahaja';
   }
+  const NAMA_PUSAT_LALAI = 'NURFA LEARNING CENTRE';
+  function maklumatPusat() {
+    const st = (STATE.data && STATE.data.settings) || {};
+    let tel = String(st.NO_WHATSAPP_HQ || '').replace(/\D/g, '');
+    if (tel.startsWith('0')) tel = '6' + tel;
+    return {
+      nama: st.NAMA_PUSAT || NAMA_PUSAT_LALAI,
+      alamat: st.ALAMAT_HQ || '',
+      hubungan: [tel ? 'WhatsApp +' + tel : '', st.EMEL_HQ || '', String(st.URL_WEBSITE_RASMI || '').replace(/^https?:\/\//, '')].filter(Boolean).join('  •  ')
+    };
+  }
   function htmlResit(p) {
-    const d = STATE.data;
+    const d = STATE.data, pusat = maklumatPusat();
     const nama = nm(d.muridList || d.anakSaya, 'IdMurid', p.IdMurid, 'NamaPenuh');
     const tempoh = esc(NAMA_BULAN[p.Bulan] + ' ' + p.Tahun);
     const jumlah = Number(p.JumlahBayar || 0).toFixed(2);
@@ -1664,8 +1687,9 @@ body{background:#DDEEFF}
       <div class="r-jalur"></div>
       <div class="r-isi">
         <img class="r-logo" src="${logo}" alt="Logo Nurfa">
-        <h1>NURFA LEARNING CENTRE</h1>
+        <h1>${esc(pusat.nama)}</h1>
         <div class="r-sub">SISTEM PENGURUSAN TUISYEN</div>
+        <div class="r-alamat">${esc(pusat.alamat)}<br>${esc(pusat.hubungan)}</div>
         <div class="r-garis"></div>
         <h2>RESIT RASMI BAYARAN YURAN</h2>
         <div class="r-en">OFFICIAL PAYMENT RECEIPT</div>
@@ -1687,7 +1711,7 @@ body{background:#DDEEFF}
           <path id="copAtas" d="M12 50a38 38 0 0176 0" fill="none"/><path id="copBawah" d="M8 50a42 42 0 0084 0" fill="none"/>
           <g fill="#3f8f78" font-size="9.5" font-weight="700" text-anchor="middle"><text><textPath href="#copAtas" startOffset="50%">DIBAYAR / PAID</textPath></text><text><textPath href="#copBawah" startOffset="50%">TERIMA KASIH</textPath></text></g>
         </svg>
-        <div class="r-kaki">Nota: Resit ini dijana oleh komputer. Tiada tandatangan diperlukan.<br>Nurfa Learning Centre – Sistem Pengurusan Tuisyen | Terima Kasih Kerana Memilih Kami</div>
+        <div class="r-kaki">Nota: Resit ini dijana oleh komputer. Tiada tandatangan diperlukan.<br>${esc(pusat.nama)} – Sistem Pengurusan Tuisyen | Terima Kasih Kerana Memilih Kami</div>
       </div>
       <div class="r-jalur"></div>
     </div>`;
@@ -1794,11 +1818,11 @@ body{background:#DDEEFF}
     const d = STATE.data, st = d.settings || {}, g = d.gajiList.find(x => String(x.IdGaji) === id);
     const wang = v => Number(v || 0).toFixed(2);
     const info = L => L.map(x => `<div class="s-medan"><span>${x[0]}</span><b>${esc(x[1] || '-')}</b></div>`).join('');
-    const hubungan = [st.NO_WHATSAPP_HQ ? 'WhatsApp +' + String(st.NO_WHATSAPP_HQ).replace(/\D/g, '') : '', String(st.URL_WEBSITE_RASMI || '').replace(/^https?:\/\//, '')].filter(Boolean).join('  •  ');
+    const pusat = maklumatPusat();
     await cetakDokumen(`<div class="slip">
       <header>
         <img src="${G('loginScreen').querySelector('img').src}" alt="Logo Nurfa">
-        <div class="s-org"><h1>NURFA LEARNING CENTRE</h1><p>${esc(st.ALAMAT_HQ)}</p><p>${esc(hubungan)}</p></div>
+        <div class="s-org"><h1>${esc(pusat.nama)}</h1><p>${esc(pusat.alamat)}</p><p>${esc(pusat.hubungan)}</p></div>
         <div class="s-tajuk"><h2>SLIP GAJI</h2><p>${esc(NAMA_BULAN[g.Bulan] + ' ' + g.Tahun)}</p><span class="s-status ya">TELAH DIBAYAR</span></div>
       </header>
       <section class="s-info">
@@ -1827,12 +1851,12 @@ body{background:#DDEEFF}
     const tempoh = NAMA_BULAN[e.bulan] + ' ' + e.tahun;
     const wang = v => Number(v || 0).toFixed(2);
     const info = L => L.map(x => `<div class="s-medan"><span>${x[0]}</span><b>${esc(x[1] || '-')}</b></div>`).join('');
-    const hubungan = [st.NO_WHATSAPP_HQ ? 'WhatsApp +' + String(st.NO_WHATSAPP_HQ).replace(/\D/g, '') : '', String(st.URL_WEBSITE_RASMI || '').replace(/^https?:\/\//, '')].filter(Boolean).join('  •  ');
+    const pusat = maklumatPusat();
     const baris = e.pecahan.map((p, i) => `<tr><td>${i + 1}</td><td class="kiri">${esc(p.namaMurid)}</td><td class="kiri">${esc(p.namaSubjek)}${p.namaPakej ? `<small>${esc(p.namaPakej)}</small>` : ''}</td><td>${esc(p.sesiMengajar)}</td><td class="kanan">${wang(p.kadar)}</td><td class="kanan">${wang(p.elaun)}</td></tr>`).join('') || '<tr><td colspan="6">Tiada sesi disahkan bagi bulan ini.</td></tr>';
     return `<div class="slip">
       <header>
         <img src="${G('loginScreen').querySelector('img').src}" alt="Logo Nurfa">
-        <div class="s-org"><h1>NURFA LEARNING CENTRE</h1><p>${esc(st.ALAMAT_HQ)}</p><p>${esc(hubungan)}</p></div>
+        <div class="s-org"><h1>${esc(pusat.nama)}</h1><p>${esc(pusat.alamat)}</p><p>${esc(pusat.hubungan)}</p></div>
         <div class="s-tajuk"><h2>SLIP ELAUN TUTOR</h2><p>${esc(tempoh)}</p><span class="s-status ${dibayar ? 'ya' : ''}">${dibayar ? 'TELAH DIBAYAR' : 'BELUM DIBAYAR'}</span></div>
       </header>
       <section class="s-info">
