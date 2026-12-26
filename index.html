@@ -314,7 +314,6 @@
     .resit .r-logo { width: 27mm; height: 27mm; object-fit: contain; margin: 0 auto 3mm; }
     .resit h1 { font-size: 31px; font-weight: 800; color: #1b3a63; margin: 0; }
     .resit .r-sub { font-size: 18px; }
-    .resit .r-alamat { font-size: 12.5px; color: #4a5568; margin-top: 2mm; line-height: 1.6; }
     .resit .r-garis { width: 45%; margin: 5mm auto; border-top: 2px solid #b9c2cf; }
     .resit h2 { font-size: 21px; font-weight: 800; color: #1b3a63; margin: 0; }
     .resit .r-en { font-size: 14px; color: #4a5568; }
@@ -1012,7 +1011,7 @@ body{background:#DDEEFF}
                   const subs = d.daftarList.filter(x => x.IdMurid === m.IdMurid && x.Status === 'Aktif').map(x => {
                     const sb = d.subjekList.find(s => s.IdSubjek === x.IdSubjek);
                     const tt = d.tutorList.find(t => t.IdTutor === x.IdTutor);
-                    return `<div class="text-xs" style="margin-bottom:3px">• <b>${esc(nm(d.subjekList,'IdSubjek',x.IdSubjek,'NamaSubjek'))}</b> (${esc(tt ? tt.NamaPenuh : '')}) — Baki: <b>${esc(x.BakiSesi)}/${esc(x.JumlahSesiPakej)}</b> ${btnEdit('openEditDaftar', x.IdDaftar)}</div>`;
+                    return `<div class="text-xs" style="margin-bottom:3px">• <b>${esc(nm(d.subjekList,'IdSubjek',x.IdSubjek,'NamaSubjek'))}</b> (${tt ? esc(tt.NamaPenuh) : '<span class="text-muted">' + TIADA_TUTOR + '</span>'}) — Baki: <b>${esc(x.BakiSesi)}/${esc(x.JumlahSesiPakej)}</b> ${btnEdit('openEditDaftar', x.IdDaftar)}</div>`;
                   }).join('');
                   return `<tr>
                     <td class="font-bold">${esc(m.IdMurid)}</td>
@@ -1108,7 +1107,7 @@ body{background:#DDEEFF}
                     <td>${esc(j.MasaMula)} - ${esc(j.MasaTamat)}</td>
                     <td class="font-bold">${esc(st ? st.NamaPenuh : j.IdMurid)}</td>
                     <td>${esc(nm(d.subjekList,'IdSubjek',j.IdSubjek,'NamaSubjek'))}</td>
-                    <td>${esc(tt ? tt.NamaPenuh : j.IdTutor)}</td>
+                    <td>${esc(tt ? tt.NamaPenuh : (j.IdTutor || TIADA_TUTOR))}</td>
                     <td><span class="badge badge-info">${esc(j.JenisKelas)}</span></td>
                     <td><span class="badge badge-success">${esc(j.Status)}</span></td>
                     <td>${btnEdit('openEditJadual', j.IdJadual)}</td>
@@ -1244,8 +1243,8 @@ body{background:#DDEEFF}
                     <td class="font-bold">${rm(inv.JumlahPerluBayar)}</td>
                     <td>${rm(inv.JumlahDibayar)}</td>
                     <td>${esc(inv.TarikhAkhir)}</td>
-                    <td><span class="badge ${inv.StatusYuran === 'Telah Dibayar' ? 'badge-success' : 'badge-warning'}">${esc(inv.StatusYuran)}</span></td>
-                    <td>${inv.StatusYuran === 'Telah Dibayar' || inv.StatusYuran === 'Menunggu Pengesahan' ? '-' : btnEdit('openEditInvois', inv.IdInvois)}</td>
+                    <td><span class="badge ${inv.StatusYuran === 'Telah Dibayar' ? 'badge-success' : inv.StatusYuran === 'Tertunggak' ? 'badge-danger' : 'badge-warning'}">${esc(inv.StatusYuran)}</span></td>
+                    <td class="flex gap-2">${inv.StatusYuran === 'Telah Dibayar' || inv.StatusYuran === 'Menunggu Pengesahan' ? '-' : btnEdit('openEditInvois', inv.IdInvois) + ` <button class="btn btn-success btn-sm" data-id="${esc(inv.IdInvois)}" onclick="openBayarManualModal(this.dataset.id)">Tanda Dibayar</button>`}</td>
                   </tr>`;
                 }).join('')}
               </tbody>
@@ -1272,6 +1271,7 @@ body{background:#DDEEFF}
                         <button class="btn btn-success btn-sm" onclick="hqSahBayaran('${esc(p.IdBayarYuran)}', 'Lulus')">Sahkan</button>
                         <button class="btn btn-danger btn-sm" onclick="hqSahBayaran('${esc(p.IdBayarYuran)}', 'Tolak')">Tolak</button>
                       ` : (p.NoResit ? `<button class="btn btn-outline btn-sm" onclick='cetakResitYuran(${J(p)})'>Resit (${esc(p.NoResit)})</button>` : '-')}
+                      ${p.StatusPengesahan !== 'Ditolak' && !p.BuktiUrl ? `<button class="btn btn-outline btn-sm" data-id="${esc(p.IdBayarYuran)}" onclick="openLampirBuktiModal(this.dataset.id)">Lampir resit</button>` : ''}
                     </td>
                   </tr>`;
                 }).join('')}
@@ -1367,24 +1367,13 @@ body{background:#DDEEFF}
       const st = d.settings;
       return `
         <div class="card mb-4">
-          <div class="card-header"><div class="card-title">Maklumat Pada Resit Yuran & Slip Gaji</div></div>
-          <form onsubmit="saveHQSettings(event)" class="form-grid">
-            <div class="form-group"><label>Nama pusat</label><input name="NAMA_PUSAT" class="input" value="${esc(st.NAMA_PUSAT || NAMA_PUSAT_LALAI)}" required /></div>
-            <div class="form-group"><label>No. telefon / WhatsApp</label><input name="NO_WHATSAPP_HQ" type="tel" class="input" value="${esc(st.NO_WHATSAPP_HQ || '')}" /></div>
-            <div class="form-group"><label>Emel</label><input name="EMEL_HQ" type="email" class="input" value="${esc(st.EMEL_HQ || '')}" /></div>
-            <div class="form-group"><label>Laman web</label><input name="URL_WEBSITE_RASMI" class="input" value="${esc(st.URL_WEBSITE_RASMI || '')}" /></div>
-            <div class="form-group" style="grid-column:1/-1"><label>Alamat</label><textarea name="ALAMAT_HQ" class="input" rows="2">${esc(st.ALAMAT_HQ || '')}</textarea></div>
-            <div class="form-group" style="grid-column:1/-1; align-items:flex-end"><button type="submit" class="btn btn-primary">Simpan Maklumat</button></div>
-          </form>
-        </div>
-
-        <div class="card mb-4">
           <div class="card-header"><div class="card-title">Tetapan Bank HQ, QR Bayaran & Kadar Elaun Default</div></div>
           <form onsubmit="saveHQSettings(event)" class="form-grid">
             <div class="form-group"><label>Nama Bank HQ</label><input name="NAMA_BANK_HQ" class="input" value="${esc(st.NAMA_BANK_HQ || '')}" /></div>
             <div class="form-group"><label>Nama Pemegang Akaun HQ</label><input name="NAMA_AKAUN_HQ" class="input" value="${esc(st.NAMA_AKAUN_HQ || '')}" /></div>
             <div class="form-group"><label>Nombor Akaun HQ</label><input name="NO_AKAUN_HQ" class="input" value="${esc(st.NO_AKAUN_HQ || '')}" /></div>
             <div class="form-group"><label>URL / Base64 QR Pembayaran HQ</label><input name="QR_BAYARAN_URL" class="input" value="${esc(st.QR_BAYARAN_URL || '')}" /></div>
+            <div class="form-group"><label>URL Website Rasmi Nurfa Learning Centre</label><input name="URL_WEBSITE_RASMI" class="input" value="${esc(st.URL_WEBSITE_RASMI || '')}" /></div>
             <div class="form-group"><label>Kadar Elaun Sekolah Rendah (RM/Sesi)</label><input type="number" name="KADAR_ELAUN_RENDAH" class="input" value="${esc(st.KADAR_ELAUN_RENDAH || 20)}" /></div>
             <div class="form-group"><label>Kadar Elaun Sekolah Menengah (RM/Sesi)</label><input type="number" name="KADAR_ELAUN_MENENGAH" class="input" value="${esc(st.KADAR_ELAUN_MENENGAH || 25)}" /></div>
             <div class="form-group"><label>Kadar Elaun Mengaji Pakej A (RM/Sesi)</label><input type="number" name="KADAR_ELAUN_MENGAJI_A" class="input" value="${esc(st.KADAR_ELAUN_MENGAJI_A || 25)}" /></div>
@@ -1460,10 +1449,14 @@ body{background:#DDEEFF}
   }
   const card = (t, body, btn) => `<div class="card mb-4"><div class="card-header"><div class="card-title">${t}</div>${btn || ''}</div>${body}</div>`;
   const stat = (l, v) => `<div class="stat-card"><div class="stat-icon blue"></div><div><div class="stat-label">${l}</div><div class="stat-val">${v}</div></div></div>`;
-  const badge = s => `<span class="badge ${/Disahkan|Diterbitkan|Telah|Diluluskan|Selesai|Aktif/.test(s) ? 'badge-success' : /Tolak|Batal|Pembetulan/.test(s) ? 'badge-danger' : 'badge-warning'}">${esc(s)}</span>`;
+  const badge = s => `<span class="badge ${/Disahkan|Diterbitkan|Telah|Diluluskan|Selesai|Aktif/.test(s) ? 'badge-success' : /Tolak|Batal|Pembetulan|Tertunggak/.test(s) ? 'badge-danger' : 'badge-warning'}">${esc(s)}</span>`;
   const nm = (arr, k, id, f) => { const x = (arr || []).find(o => String(o[k]) === String(id)); if (!x) return id;
     return f === 'NamaSubjek' && x.Kategori && arr.filter(o => o.NamaSubjek === x.NamaSubjek).length > 1 ? x[f] + ' (' + x.Kategori + ')' : x[f]; };
   const SEL = (arr, v, l) => arr.map(x => [x[v], typeof l === 'function' ? l(x) : x[l]]);
+  const TIADA_TUTOR = 'TUTOR BELUM TERSEDIA';
+  const SEL_TUTOR = list => [['', TIADA_TUTOR]].concat(SEL(list, 'IdTutor', 'NamaPenuh'));
+  // Nama tutor, atau TUTOR BELUM TERSEDIA jika belum ditetapkan / tiada dalam senarai
+  const namaTutor = (list, id) => { const t = id ? (list || []).find(x => String(x.IdTutor) === String(id)) : null; return t ? t.NamaPenuh : TIADA_TUTOR; };
   const LK = { HQ: d => d.muridList, Tutor: d => d.muridSaya, IbuBapa: d => d.anakSaya };
 
   const J = o => esc(JSON.stringify(o));
@@ -1557,12 +1550,65 @@ body{background:#DDEEFF}
       const butang = g.tel
         ? `<a class="btn btn-success btn-sm" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="${esc('https://wa.me/' + g.tel + '?text=' + encodeURIComponent(mesejPeringatan(d, g)))}" data-id="${esc(g.id)}" onclick="rekodPeringatan(this.dataset.id)">WhatsApp</a>`
         : '<span class="text-xs text-muted">No. telefon tidak sah</span>';
+      const butangStatus = `<button class="btn btn-primary btn-sm" style="margin-top:6px" data-id="${esc(g.id)}" onclick="openStatusYuranModal(this.dataset.id)">Kemaskini Status</button>`;
       return [`<b>${esc(g.nama)}</b><div class="text-xs text-muted">${g.tel ? '+' + g.tel : ''}</div>`,
-        g.item.map(x => `<div class="text-xs">${esc(nm(d.muridList, 'IdMurid', x.inv.IdMurid, 'NamaPenuh'))}, ${esc(NAMA_BULAN[x.inv.Bulan])} ${esc(x.inv.Tahun)}: ${rm(x.baki)}</div>`).join(''),
-        `<b>${rm(g.jumlah)}</b>`, esc((g.ibu && g.ibu.PeringatanAkhir) || 'Belum pernah'), butang];
+        g.item.map(x => `<div class="text-xs">${esc(nm(d.muridList, 'IdMurid', x.inv.IdMurid, 'NamaPenuh'))}, ${esc(NAMA_BULAN[x.inv.Bulan])} ${esc(x.inv.Tahun)}: ${rm(x.baki)} ${x.inv.StatusYuran === 'Tertunggak' ? '<span class="badge badge-danger">Tertunggak</span>' : ''}</div>`).join(''),
+        `<b>${rm(g.jumlah)}</b>`, esc((g.ibu && g.ibu.PeringatanAkhir) || 'Belum pernah'), `<div class="flex" style="flex-direction:column;align-items:flex-start">${butang}${butangStatus}</div>`];
     });
     return card(`Peringatan Yuran Tertunggak: ${L.length} ibu bapa, ${rm(jumlah)}`,
       '<p class="text-xs text-muted mb-4">Semua bulan. Tekan WhatsApp, semak mesej, kemudian tekan hantar.</p>' + tbl(['Ibu Bapa', 'Butiran', 'Jumlah', 'Peringatan Terakhir', ''], rows));
+  }
+  // Kemaskini status setiap invois ibu bapa ini: Dibayar (resit pilihan) / Belum Bayar / Tertunggak
+  function openStatusYuranModal(id) {
+    const d = STATE.data, g = senaraiTertunggak(d).find(x => x.id === id);
+    if (!g) return;
+    const baris = g.item.map((x, k) => {
+      const semasa = x.inv.StatusYuran === 'Tertunggak' ? 'Tertunggak' : 'Belum Dibayar';
+      return `<div class="card" style="padding:12px;margin-bottom:10px">
+        <div class="font-bold text-sm">${esc(nm(d.muridList, 'IdMurid', x.inv.IdMurid, 'NamaPenuh'))} · ${esc(NAMA_BULAN[x.inv.Bulan])} ${esc(x.inv.Tahun)}</div>
+        <div class="text-xs text-muted">${esc(x.inv.NoInvois)} · Baki ${rm(x.baki)} · Status kini: ${esc(x.inv.StatusYuran)}</div>
+        <div class="form-group" style="margin-top:8px"><label for="sy_${k}">Status</label>
+          <select id="sy_${k}" class="input" onchange="G('syBayar_${k}').hidden = this.value !== 'Dibayar'">
+            <option value="Dibayar">Dibayar</option>
+            <option value="Belum Dibayar" ${semasa === 'Belum Dibayar' ? 'selected' : ''}>Belum Bayar</option>
+            <option value="Tertunggak" ${semasa === 'Tertunggak' ? 'selected' : ''}>Tertunggak</option>
+          </select></div>
+        <div id="syBayar_${k}" hidden>
+          <div class="form-group"><label for="syAmt_${k}">Jumlah diterima (RM)</label><input id="syAmt_${k}" type="number" step="0.01" min="0.01" class="input" value="${esc(x.baki.toFixed(2))}"></div>
+          <div class="form-group"><label for="syFail_${k}">Resit / bukti pembayaran (pilihan)</label><input id="syFail_${k}" type="file" class="input" accept="image/jpeg,image/png,application/pdf"></div>
+        </div>
+      </div>`;
+    }).join('');
+    openModal('Status Yuran: ' + esc(g.nama), `<form id="fStatusYuran">${baris}
+      <div class="form-grid">
+        <div class="form-group"><label for="syKaedah">Kaedah bayaran (untuk yang Dibayar)</label><select id="syKaedah" class="input">${['Tunai','Pindahan bank','QR DuitNow','Cek','Lain-lain'].map(k => `<option>${k}</option>`).join('')}</select></div>
+        <div class="form-group"><label for="syTarikh">Tarikh bayar (DD/MM/YYYY)</label><input id="syTarikh" class="input" value="${esc(todayStr())}"></div>
+      </div>
+      <button type="submit" class="btn btn-primary mt-3">Simpan status</button></form>`);
+    G('fStatusYuran').onsubmit = async e => {
+      e.preventDefault();
+      if (STATE.busy) return;
+      STATE.busy = true; showLoader(true);
+      let ok = 0; const ralat = [];
+      for (let k = 0; k < g.item.length; k++) {
+        const inv = g.item[k].inv, pilih = G('sy_' + k).value;
+        const semasa = inv.StatusYuran === 'Tertunggak' ? 'Tertunggak' : 'Belum Dibayar';
+        try {
+          if (pilih === 'Dibayar') {
+            const file = G('syFail_' + k).files[0];
+            await callServer('rekodBayaranManualHQ', [T_(), { IdInvois: inv.IdInvois, JumlahBayar: Number(G('syAmt_' + k).value), TarikhBayar: G('syTarikh').value, KaedahBayar: G('syKaedah').value, Catatan: 'Ditanda dibayar oleh HQ', Fail: file ? await bacaBukti(file) : null }]);
+            ok++;
+          } else if (pilih !== semasa) {
+            await callServer('tandaStatusInvoisHQ', [T_(), inv.IdInvois, pilih]);
+            ok++;
+          }
+        } catch (x) { ralat.push(inv.NoInvois + ': ' + x); }
+      }
+      STATE.busy = false; showLoader(false);
+      if (!ralat.length) closeModal();
+      showToast(ralat.length ? 'Ralat: ' + ralat.join(' | ') : (ok ? ok + ' invois dikemaskini.' : 'Tiada perubahan.'));
+      if (ok) await reloadBootstrap(true);
+    };
   }
   function rekodPeringatan(id) {
     callServer('rekodPeringatanYuran', [T_(), id]).then(masa => {
@@ -1606,7 +1652,7 @@ body{background:#DDEEFF}
   }
   function openDaftarSubjekModal() {
     const d = STATE.data;
-    formModal('Daftar Subjek Murid', [['IdMurid','Murid','select','',SEL(d.muridList,'IdMurid','NamaPenuh')],['IdSubjek','Subjek','subjek','',{kunci:'IdSubjek',lalai:true}],['IdPakej','Pakej','select','',[['','Tiada pakej']].concat(SEL(d.pakejList,'IdPakej','NamaPakej'))],['IdTutor','Tutor','select','',SEL(d.tutorList,'IdTutor','NamaPenuh')],['HargaBulanan','Yuran bulanan (RM)','number'],['KadarElaunSesi','Elaun sesi (RM)','number'],['JumlahSesiPakej','Jumlah sesi pakej','number',8],['TarikhMula','Tarikh mula','text',todayStr()]], 'daftarSubjekMurid');
+    formModal('Daftar Subjek Murid', [['IdMurid','Murid','select','',SEL(d.muridList,'IdMurid','NamaPenuh')],['IdSubjek','Subjek','subjek','',{kunci:'IdSubjek',lalai:true}],['IdPakej','Pakej','select','',[['','Tiada pakej']].concat(SEL(d.pakejList,'IdPakej','NamaPakej'))],['IdTutor','Tutor','select','',SEL_TUTOR(d.tutorList)],['HargaBulanan','Yuran bulanan (RM)','number'],['KadarElaunSesi','Elaun sesi (RM)','number'],['JumlahSesiPakej','Jumlah sesi pakej','number',8],['TarikhMula','Tarikh mula','text',todayStr()]], 'daftarSubjekMurid');
     isiLalaiSubjek(G('f_IdSubjek').value);
   }
   function openJadualModal() {
@@ -1664,19 +1710,8 @@ body{background:#DDEEFF}
     const sen = Math.round(Number(v || 0) * 100), r = Math.floor(sen / 100), c = sen % 100;
     return (r ? ejaNombor(r) : 'Kosong') + (c ? ' dan ' + ejaNombor(c) + ' Sen' : '') + ' Sahaja';
   }
-  const NAMA_PUSAT_LALAI = 'NURFA LEARNING CENTRE';
-  function maklumatPusat() {
-    const st = (STATE.data && STATE.data.settings) || {};
-    let tel = String(st.NO_WHATSAPP_HQ || '').replace(/\D/g, '');
-    if (tel.startsWith('0')) tel = '6' + tel;
-    return {
-      nama: st.NAMA_PUSAT || NAMA_PUSAT_LALAI,
-      alamat: st.ALAMAT_HQ || '',
-      hubungan: [tel ? 'WhatsApp +' + tel : '', st.EMEL_HQ || '', String(st.URL_WEBSITE_RASMI || '').replace(/^https?:\/\//, '')].filter(Boolean).join('  •  ')
-    };
-  }
   function htmlResit(p) {
-    const d = STATE.data, pusat = maklumatPusat();
+    const d = STATE.data;
     const nama = nm(d.muridList || d.anakSaya, 'IdMurid', p.IdMurid, 'NamaPenuh');
     const tempoh = esc(NAMA_BULAN[p.Bulan] + ' ' + p.Tahun);
     const jumlah = Number(p.JumlahBayar || 0).toFixed(2);
@@ -1687,9 +1722,8 @@ body{background:#DDEEFF}
       <div class="r-jalur"></div>
       <div class="r-isi">
         <img class="r-logo" src="${logo}" alt="Logo Nurfa">
-        <h1>${esc(pusat.nama)}</h1>
+        <h1>NURFA LEARNING CENTRE</h1>
         <div class="r-sub">SISTEM PENGURUSAN TUISYEN</div>
-        <div class="r-alamat">${esc(pusat.alamat)}<br>${esc(pusat.hubungan)}</div>
         <div class="r-garis"></div>
         <h2>RESIT RASMI BAYARAN YURAN</h2>
         <div class="r-en">OFFICIAL PAYMENT RECEIPT</div>
@@ -1711,7 +1745,7 @@ body{background:#DDEEFF}
           <path id="copAtas" d="M12 50a38 38 0 0176 0" fill="none"/><path id="copBawah" d="M8 50a42 42 0 0084 0" fill="none"/>
           <g fill="#3f8f78" font-size="9.5" font-weight="700" text-anchor="middle"><text><textPath href="#copAtas" startOffset="50%">DIBAYAR / PAID</textPath></text><text><textPath href="#copBawah" startOffset="50%">TERIMA KASIH</textPath></text></g>
         </svg>
-        <div class="r-kaki">Nota: Resit ini dijana oleh komputer. Tiada tandatangan diperlukan.<br>${esc(pusat.nama)} – Sistem Pengurusan Tuisyen | Terima Kasih Kerana Memilih Kami</div>
+        <div class="r-kaki">Nota: Resit ini dijana oleh komputer. Tiada tandatangan diperlukan.<br>Nurfa Learning Centre – Sistem Pengurusan Tuisyen | Terima Kasih Kerana Memilih Kami</div>
       </div>
       <div class="r-jalur"></div>
     </div>`;
@@ -1818,11 +1852,11 @@ body{background:#DDEEFF}
     const d = STATE.data, st = d.settings || {}, g = d.gajiList.find(x => String(x.IdGaji) === id);
     const wang = v => Number(v || 0).toFixed(2);
     const info = L => L.map(x => `<div class="s-medan"><span>${x[0]}</span><b>${esc(x[1] || '-')}</b></div>`).join('');
-    const pusat = maklumatPusat();
+    const hubungan = [st.NO_WHATSAPP_HQ ? 'WhatsApp +' + String(st.NO_WHATSAPP_HQ).replace(/\D/g, '') : '', String(st.URL_WEBSITE_RASMI || '').replace(/^https?:\/\//, '')].filter(Boolean).join('  •  ');
     await cetakDokumen(`<div class="slip">
       <header>
         <img src="${G('loginScreen').querySelector('img').src}" alt="Logo Nurfa">
-        <div class="s-org"><h1>${esc(pusat.nama)}</h1><p>${esc(pusat.alamat)}</p><p>${esc(pusat.hubungan)}</p></div>
+        <div class="s-org"><h1>NURFA LEARNING CENTRE</h1><p>${esc(st.ALAMAT_HQ)}</p><p>${esc(hubungan)}</p></div>
         <div class="s-tajuk"><h2>SLIP GAJI</h2><p>${esc(NAMA_BULAN[g.Bulan] + ' ' + g.Tahun)}</p><span class="s-status ya">TELAH DIBAYAR</span></div>
       </header>
       <section class="s-info">
@@ -1851,12 +1885,12 @@ body{background:#DDEEFF}
     const tempoh = NAMA_BULAN[e.bulan] + ' ' + e.tahun;
     const wang = v => Number(v || 0).toFixed(2);
     const info = L => L.map(x => `<div class="s-medan"><span>${x[0]}</span><b>${esc(x[1] || '-')}</b></div>`).join('');
-    const pusat = maklumatPusat();
+    const hubungan = [st.NO_WHATSAPP_HQ ? 'WhatsApp +' + String(st.NO_WHATSAPP_HQ).replace(/\D/g, '') : '', String(st.URL_WEBSITE_RASMI || '').replace(/^https?:\/\//, '')].filter(Boolean).join('  •  ');
     const baris = e.pecahan.map((p, i) => `<tr><td>${i + 1}</td><td class="kiri">${esc(p.namaMurid)}</td><td class="kiri">${esc(p.namaSubjek)}${p.namaPakej ? `<small>${esc(p.namaPakej)}</small>` : ''}</td><td>${esc(p.sesiMengajar)}</td><td class="kanan">${wang(p.kadar)}</td><td class="kanan">${wang(p.elaun)}</td></tr>`).join('') || '<tr><td colspan="6">Tiada sesi disahkan bagi bulan ini.</td></tr>';
     return `<div class="slip">
       <header>
         <img src="${G('loginScreen').querySelector('img').src}" alt="Logo Nurfa">
-        <div class="s-org"><h1>${esc(pusat.nama)}</h1><p>${esc(pusat.alamat)}</p><p>${esc(pusat.hubungan)}</p></div>
+        <div class="s-org"><h1>NURFA LEARNING CENTRE</h1><p>${esc(st.ALAMAT_HQ)}</p><p>${esc(hubungan)}</p></div>
         <div class="s-tajuk"><h2>SLIP ELAUN TUTOR</h2><p>${esc(tempoh)}</p><span class="s-status ${dibayar ? 'ya' : ''}">${dibayar ? 'TELAH DIBAYAR' : 'BELUM DIBAYAR'}</span></div>
       </header>
       <section class="s-info">
@@ -1885,7 +1919,7 @@ body{background:#DDEEFF}
   function hqBalasFeedback(id) { formModal('Balas Maklum Balas', [['R','Respons HQ','textarea','']], x => ({ api: 'responsFeedbackHQ', args: [T_(), id, x.R, 'Selesai'] })); }
   function openLulusAddOnModal(a) {
     const d = STATE.data;
-    formModal('Proses Permohonan Add-On: ' + esc(a.SubjekDimohon), [['Status','Keputusan','select','Diluluskan',['Diluluskan','Ditolak']],['IdSubjek','Subjek','subjek',(d.subjekList.find(x => nilaiSubjek(x, 'penuh') === a.SubjekDimohon || x.NamaSubjek === a.SubjekDimohon) || {}).IdSubjek,{kunci:'IdSubjek'}],['IdTutor','Tutor','select','',SEL(d.tutorList,'IdTutor','NamaPenuh')],['Harga','Yuran bulanan (RM)','number',''],['Jadual','Jadual dipersetujui','text',''],['Sesi','Sesi pakej','number',4]], x => ({ api: 'prosesAddOnHQ', args: [T_(), a.IdAddOn, x.Status, x.IdTutor, x.Harga, x.Jadual, x.IdSubjek, x.Sesi] }));
+    formModal('Proses Permohonan Add-On: ' + esc(a.SubjekDimohon), [['Status','Keputusan','select','Diluluskan',['Diluluskan','Ditolak']],['IdSubjek','Subjek','subjek',(d.subjekList.find(x => nilaiSubjek(x, 'penuh') === a.SubjekDimohon || x.NamaSubjek === a.SubjekDimohon) || {}).IdSubjek,{kunci:'IdSubjek'}],['IdTutor','Tutor','select','',SEL_TUTOR(d.tutorList)],['Harga','Yuran bulanan (RM)','number',''],['Jadual','Jadual dipersetujui','text',''],['Sesi','Sesi pakej','number',4]], x => ({ api: 'prosesAddOnHQ', args: [T_(), a.IdAddOn, x.Status, x.IdTutor, x.Harga, x.Jadual, x.IdSubjek, x.Sesi] }));
   }
   const hqUrusReview = (id, st, p) => act('urusReviewHQ', [T_(), id, st, p], 'Testimoni dikemaskini.');
   function saveHQSettings(e) {
@@ -1937,8 +1971,8 @@ body{background:#DDEEFF}
     formModal('Testimoni Laman Web', [['NamaAnak','Nama anak (pilihan)','text',''],['Rating','Penilaian (1-5)','select',5,[1,2,3,4,5]],['Testimoni','Testimoni','textarea',''],['Cadangan','Cadangan penambahbaikan','textarea','']], 'hantarWebsiteReview');
   }
   function renderParentPages(d, page, q) {
-    const S = d.stats, A = d.anakSaya, sub = id => nm(d.semuaSubjek, 'IdSubjek', id, 'NamaSubjek'), mur = id => nm(A, 'IdMurid', id, 'NamaPenuh'), tut = id => nm(d.tutorList, 'IdTutor', id, 'NamaPenuh');
-    if (page === 'child_classes') return card('Subjek dan Baki Sesi', tbl(['Anak','Subjek','Tutor','Pakej','Digunakan','Baki'], d.daftarAnak.map(x => [esc(mur(x.IdMurid)), esc(sub(x.IdSubjek)), esc(tut(x.IdTutor)), x.JumlahSesiPakej, x.SesiDigunakan, `<b>${esc(x.BakiSesi)}</b>`]))) + card('Maklumat Anak', tbl(['Nama','Peringkat','Sekolah',''], A.map(m => [esc(m.NamaPenuh), esc(m.PeringkatSekolah + ' ' + (m.TahunTingkatan || '')), esc(m.NamaSekolah), btnEdit('openEditAnak', m.IdMurid)])));
+    const S = d.stats, A = d.anakSaya, sub = id => nm(d.semuaSubjek, 'IdSubjek', id, 'NamaSubjek'), mur = id => nm(A, 'IdMurid', id, 'NamaPenuh'), tut = id => namaTutor(d.tutorList, id);
+    if (page === 'child_classes') return card('Subjek dan Baki Sesi', tbl(['Anak','Subjek','Tutor','Pakej','Digunakan','Baki'], d.daftarAnak.map(x => [esc(mur(x.IdMurid)), esc(sub(x.IdSubjek)), esc(tut(x.IdTutor)), x.JumlahSesiPakej, x.SesiDigunakan, `<b>${esc(x.BakiSesi)}</b>`]))) + card('Maklumat Anak', tbl(['Nama','Peringkat','Sekolah','Tutor',''], A.map(m => { const t = [...new Set(d.daftarAnak.filter(x => x.IdMurid === m.IdMurid).map(x => tut(x.IdTutor)))]; return [esc(m.NamaPenuh), esc(m.PeringkatSekolah + ' ' + (m.TahunTingkatan || '')), esc(m.NamaSekolah), esc(t.length ? t.join(', ') : TIADA_TUTOR), btnEdit('openEditAnak', m.IdMurid)]; })));
     if (page === 'child_schedule') return card('Jadual Kelas', tbl(['Hari','Masa','Anak','Subjek','Tutor','Jenis'], d.jadualAnak.map(j => [esc(j.Hari), esc(j.MasaMula + ' - ' + j.MasaTamat), esc(mur(j.IdMurid)), esc(sub(j.IdSubjek)), esc(tut(j.IdTutor)), esc(j.JenisKelas)])));
     if (page === 'child_reports') return card('Laporan Bulanan', tbl(['Anak','Bulan','Subjek','Topik',''], d.laporanAnak.map(l => [esc(mur(l.IdMurid)), esc(NAMA_BULAN[l.Bulan] + ' ' + l.Tahun), esc(sub(l.IdSubjek)), esc(l.Topik), `<button class="btn btn-outline btn-sm" onclick='viewLaporanModal(${J(l)})'>Lihat</button>`])));
     if (page === 'parent_fees') { const b = d.bankHQ || {}; return card('Maklumat Pembayaran', kotakBayaran(b)) + card('Invois Yuran', tbl(['No. invois','Bulan','Jumlah','Status',''], d.invoisAnak.map(i => [esc(i.NoInvois), esc(NAMA_BULAN[i.Bulan] + ' ' + i.Tahun), rm(i.JumlahPerluBayar), badge(i.StatusYuran), (i.StatusYuran === 'Belum Dibayar' || i.StatusYuran === 'Pembayaran Sebahagian') ? `<button class="btn btn-primary btn-sm" onclick='openBuktiModal(${J(i)})'>Hantar bukti</button>` : '']))) + card('Sejarah Bayaran', tbl(['Tarikh','Jumlah','Status','Bukti saya','Resit rasmi'], d.bayaranAnak.map(p => [esc(p.TarikhBayar), rm(p.JumlahBayar), badge(p.StatusPengesahan), pautanBukti(p), p.NoResit ? `<button class="btn btn-outline btn-sm" onclick='cetakResitYuran(${J(p)})'>Resit ${esc(p.NoResit)}</button>` : '-']))); }
@@ -1991,7 +2025,7 @@ body{background:#DDEEFF}
   // ---------- Edit rekod ----------
   function openEditDaftar(id) {
     const d = STATE.data, e = d.daftarList.find(x => x.IdDaftar === id);
-    formModal('Kemaskini Pendaftaran Subjek', [['IdSubjek','Subjek','subjek',e.IdSubjek,{kunci:'IdSubjek'}],['IdPakej','Pakej','select',e.IdPakej,[['','Tiada pakej']].concat(SEL(d.pakejList,'IdPakej','NamaPakej'))],['IdTutor','Tutor','select',e.IdTutor,SEL(d.tutorList,'IdTutor','NamaPenuh')],['HargaBulanan','Yuran bulanan (RM)','number',e.HargaBulanan],['KadarElaunSesi','Elaun sesi (RM)','number',e.KadarElaunSesi],['JumlahSesiPakej','Jumlah sesi pakej','number',e.JumlahSesiPakej],['Status','Status','select',e.Status,['Aktif','Tidak Aktif']]], 'kemaskiniDaftar', { IdDaftar: id });
+    formModal('Kemaskini Pendaftaran Subjek', [['IdSubjek','Subjek','subjek',e.IdSubjek,{kunci:'IdSubjek'}],['IdPakej','Pakej','select',e.IdPakej,[['','Tiada pakej']].concat(SEL(d.pakejList,'IdPakej','NamaPakej'))],['IdTutor','Tutor','select',e.IdTutor || '',SEL_TUTOR(d.tutorList)],['HargaBulanan','Yuran bulanan (RM)','number',e.HargaBulanan],['KadarElaunSesi','Elaun sesi (RM)','number',e.KadarElaunSesi],['JumlahSesiPakej','Jumlah sesi pakej','number',e.JumlahSesiPakej],['Status','Status','select',e.Status,['Aktif','Tidak Aktif']]], 'kemaskiniDaftar', { IdDaftar: id });
   }
   function openEditSesi(id) {
     const d = STATE.data, s = (d.sesiList || d.sesiSaya).find(x => x.IdSesi === id);
@@ -2000,6 +2034,33 @@ body{background:#DDEEFF}
   function openEditJadual(id) {
     const j = STATE.data.jadualList.find(x => x.IdJadual === id);
     formModal('Kemaskini Jadual', [['Hari','Hari','select',j.Hari,HARI],['MasaMula','Masa mula','time',j.MasaMula],['MasaTamat','Masa tamat','time',j.MasaTamat],['TempohMinit','Tempoh (minit)','number',j.TempohMinit],['JenisKelas','Jenis kelas','select',j.JenisKelas,['Online','Bersemuka']],['Status','Status','select',j.Status,['Aktif','Tidak Aktif']]], 'saveJadual', { IdJadual: id, IdDaftar: j.IdDaftar, IdMurid: j.IdMurid, IdTutor: j.IdTutor, IdSubjek: j.IdSubjek });
+  }
+  // HQ tanda invois dibayar tanpa bukti daripada ibu bapa. Lampiran resit adalah pilihan.
+  function openBayarManualModal(id) {
+    const i = STATE.data.invoisList.find(x => x.IdInvois === id);
+    if (!i) return;
+    const baki = Math.round((Number(i.JumlahPerluBayar) - Number(i.JumlahDibayar || 0)) * 100) / 100;
+    formModal('Tanda Dibayar: ' + esc(i.NoInvois), [['JumlahBayar','Jumlah diterima (RM)','number',baki],['TarikhBayar','Tarikh bayar (DD/MM/YYYY)','text',todayStr()],['KaedahBayar','Kaedah','select','Tunai',['Tunai','Pindahan bank','QR DuitNow','Cek','Lain-lain']],['Catatan','Catatan (pilihan)','text','']], 'rekodBayaranManualHQ', { IdInvois: id });
+    G('modalContainer').querySelector('form .form-grid').insertAdjacentHTML('beforeend', '<div class="form-group"><label for="f_Fail">Resit / bukti pembayaran (pilihan)</label><input id="f_Fail" type="file" class="input" accept="image/jpeg,image/png,application/pdf"><span class="text-xs text-muted">Boleh dibiarkan kosong. Baki invois: ' + rm(baki) + '</span></div>');
+    G('modalContainer').querySelector('form').onsubmit = async e => {
+      e.preventDefault();
+      const file = G('f_Fail').files[0];
+      try {
+        const fail = file ? await bacaBukti(file) : null;
+        await act('rekodBayaranManualHQ', [T_(), { IdInvois: id, JumlahBayar: Number(G('f_JumlahBayar').value), TarikhBayar: G('f_TarikhBayar').value, KaedahBayar: G('f_KaedahBayar').value, Catatan: G('f_Catatan').value, Fail: fail }], 'Bayaran direkodkan dan resit dijana.');
+      } catch (x) { showToast('Ralat: ' + x); }
+    };
+  }
+  // HQ lampirkan resit kemudian kepada bayaran yang belum ada lampiran
+  function openLampirBuktiModal(id) {
+    openModal('Lampir Resit Pembayaran', '<form id="fLampir"><div class="form-group"><label for="f_FailLampir">Resit / bukti pembayaran (gambar atau PDF)</label><input id="f_FailLampir" type="file" class="input" accept="image/jpeg,image/png,application/pdf" required></div><button type="submit" class="btn btn-primary mt-3">Simpan lampiran</button></form>');
+    G('fLampir').onsubmit = async e => {
+      e.preventDefault();
+      const file = G('f_FailLampir').files[0];
+      if (!file) return showToast('Sila pilih fail resit.');
+      try { await act('lampirBuktiHQ', [T_(), id, await bacaBukti(file)], 'Resit dilampirkan.'); }
+      catch (x) { showToast('Ralat: ' + x); }
+    };
   }
   function openEditInvois(id) {
     const i = STATE.data.invoisList.find(x => x.IdInvois === id);
