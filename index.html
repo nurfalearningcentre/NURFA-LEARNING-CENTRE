@@ -1271,6 +1271,7 @@ body{background:#DDEEFF}
                         <button class="btn btn-success btn-sm" onclick="hqSahBayaran('${esc(p.IdBayarYuran)}', 'Lulus')">Sahkan</button>
                         <button class="btn btn-danger btn-sm" onclick="hqSahBayaran('${esc(p.IdBayarYuran)}', 'Tolak')">Tolak</button>
                       ` : (p.NoResit ? `<button class="btn btn-outline btn-sm" onclick='cetakResitYuran(${J(p)})'>Resit (${esc(p.NoResit)})</button>` : '-')}
+                      ${p.StatusPengesahan !== 'Ditolak' ? `<button class="btn btn-outline btn-sm" data-id="${esc(p.IdBayarYuran)}" onclick="editTarikhResit(this.dataset.id)">Edit tarikh</button>` : ''}
                       ${p.StatusPengesahan !== 'Ditolak' && !p.BuktiUrl ? `<button class="btn btn-outline btn-sm" data-id="${esc(p.IdBayarYuran)}" onclick="openLampirBuktiModal(this.dataset.id)">Lampir resit</button>` : ''}
                     </td>
                   </tr>`;
@@ -1568,14 +1569,16 @@ body{background:#DDEEFF}
         <div class="font-bold text-sm">${esc(nm(d.muridList, 'IdMurid', x.inv.IdMurid, 'NamaPenuh'))} · ${esc(NAMA_BULAN[x.inv.Bulan])} ${esc(x.inv.Tahun)}</div>
         <div class="text-xs text-muted">${esc(x.inv.NoInvois)} · Baki ${rm(x.baki)} · Status kini: ${esc(x.inv.StatusYuran)}</div>
         <div class="form-group" style="margin-top:8px"><label for="sy_${k}">Status</label>
-          <select id="sy_${k}" class="input" onchange="G('syBayar_${k}').hidden = this.value !== 'Dibayar'">
+          <select id="sy_${k}" class="input" onchange="G('syBayar_${k}').hidden = this.value !== 'Dibayar'; if (this.value !== 'Dibayar') G('syFail_${k}').value = ''">
             <option value="Dibayar">Dibayar</option>
             <option value="Belum Dibayar" ${semasa === 'Belum Dibayar' ? 'selected' : ''}>Belum Bayar</option>
             <option value="Tertunggak" ${semasa === 'Tertunggak' ? 'selected' : ''}>Tertunggak</option>
           </select></div>
+        <div class="form-group"><label for="syFail_${k}">Resit pembayaran daripada ibu bapa (pilihan)</label>
+          <input id="syFail_${k}" type="file" class="input" accept="image/jpeg,image/png,application/pdf" onchange="if (this.files.length) { G('sy_${k}').value = 'Dibayar'; G('syBayar_${k}').hidden = false; }">
+          <span class="text-xs text-muted">Gambar atau PDF resit/bukti pindahan yang dihantar ibu bapa (contoh melalui WhatsApp). Memilih fail akan menanda invois ini sebagai Dibayar.</span></div>
         <div id="syBayar_${k}" hidden>
           <div class="form-group"><label for="syAmt_${k}">Jumlah diterima (RM)</label><input id="syAmt_${k}" type="number" step="0.01" min="0.01" class="input" value="${esc(x.baki.toFixed(2))}"></div>
-          <div class="form-group"><label for="syFail_${k}">Resit / bukti pembayaran (pilihan)</label><input id="syFail_${k}" type="file" class="input" accept="image/jpeg,image/png,application/pdf"></div>
         </div>
       </div>`;
     }).join('');
@@ -1589,14 +1592,15 @@ body{background:#DDEEFF}
       e.preventDefault();
       if (STATE.busy) return;
       STATE.busy = true; showLoader(true);
-      let ok = 0; const ralat = [];
+      let ok = 0; const ralat = [], resit = [];
       for (let k = 0; k < g.item.length; k++) {
         const inv = g.item[k].inv, pilih = G('sy_' + k).value;
         const semasa = inv.StatusYuran === 'Tertunggak' ? 'Tertunggak' : 'Belum Dibayar';
         try {
           if (pilih === 'Dibayar') {
             const file = G('syFail_' + k).files[0];
-            await callServer('rekodBayaranManualHQ', [T_(), { IdInvois: inv.IdInvois, JumlahBayar: Number(G('syAmt_' + k).value), TarikhBayar: G('syTarikh').value, KaedahBayar: G('syKaedah').value, Catatan: 'Ditanda dibayar oleh HQ', Fail: file ? await bacaBukti(file) : null }]);
+            const r = await callServer('rekodBayaranManualHQ', [T_(), { IdInvois: inv.IdInvois, JumlahBayar: Number(G('syAmt_' + k).value), TarikhBayar: G('syTarikh').value, KaedahBayar: G('syKaedah').value, Catatan: 'Ditanda dibayar oleh HQ', Fail: file ? await bacaBukti(file) : null }]);
+            if (r && r.bayaran) resit.push(r.bayaran);
             ok++;
           } else if (pilih !== semasa) {
             await callServer('tandaStatusInvoisHQ', [T_(), inv.IdInvois, pilih]);
@@ -1608,6 +1612,7 @@ body{background:#DDEEFF}
       if (!ralat.length) closeModal();
       showToast(ralat.length ? 'Ralat: ' + ralat.join(' | ') : (ok ? ok + ' invois dikemaskini.' : 'Tiada perubahan.'));
       if (ok) await reloadBootstrap(true);
+      if (resit.length) paparResitDijana(resit);
     };
   }
   function rekodPeringatan(id) {
@@ -2046,9 +2051,43 @@ body{background:#DDEEFF}
       e.preventDefault();
       const file = G('f_Fail').files[0];
       try {
+        if (STATE.busy) return;
         const fail = file ? await bacaBukti(file) : null;
-        await act('rekodBayaranManualHQ', [T_(), { IdInvois: id, JumlahBayar: Number(G('f_JumlahBayar').value), TarikhBayar: G('f_TarikhBayar').value, KaedahBayar: G('f_KaedahBayar').value, Catatan: G('f_Catatan').value, Fail: fail }], 'Bayaran direkodkan dan resit dijana.');
+        STATE.busy = true; showLoader(true);
+        let r;
+        try { r = await callServer('rekodBayaranManualHQ', [T_(), { IdInvois: id, JumlahBayar: Number(G('f_JumlahBayar').value), TarikhBayar: G('f_TarikhBayar').value, KaedahBayar: G('f_KaedahBayar').value, Catatan: G('f_Catatan').value, Fail: fail }]); }
+        finally { STATE.busy = false; showLoader(false); }
+        closeModal(); showToast('Bayaran direkodkan dan resit dijana.');
+        await reloadBootstrap(true);
+        if (r && r.bayaran) paparResitDijana([r.bayaran]);
       } catch (x) { showToast('Ralat: ' + x); }
+    };
+  }
+  // Selepas HQ merekod bayaran: resit rasmi terus tersedia untuk dicetak / disimpan PDF dan dihantar kepada ibu bapa
+  function paparResitDijana(list) {
+    STATE._resitBaru = list;
+    openModal('Resit Rasmi Dijana', `<p class="text-sm mb-4">Resit rasmi telah dijana untuk setiap bayaran di bawah. Ibu bapa juga boleh melihat dan mencetak resit ini di portal mereka (Yuran → Sejarah Bayaran).</p>` +
+      tbl(['No. Resit', 'Murid', 'Bulan', 'Jumlah', ''], list.map((p, k) => [esc(p.NoResit), esc(nm(STATE.data.muridList, 'IdMurid', p.IdMurid, 'NamaPenuh')), esc(NAMA_BULAN[p.Bulan] + ' ' + p.Tahun), rm(p.JumlahBayar),
+        `<div class="flex gap-2"><button class="btn btn-outline btn-sm" onclick="editTarikhResit(STATE._resitBaru[${k}].IdBayarYuran, ${k})">Edit tarikh (${esc(p.TarikhBayar)})</button><button class="btn btn-primary btn-sm" onclick="cetakResitYuran(STATE._resitBaru[${k}])">Cetak / Simpan PDF</button></div>`])));
+  }
+  // Edit tarikh bayar pada resit. k = indeks dalam tetingkap "Resit Rasmi Dijana" (jika dibuka dari situ)
+  function editTarikhResit(id, k) {
+    const dariBaru = typeof k === 'number' && STATE._resitBaru && STATE._resitBaru[k];
+    const p = dariBaru ? STATE._resitBaru[k] : (STATE.data.bayaranYuranList || []).find(x => x.IdBayarYuran === id);
+    if (!p) return;
+    openModal('Edit Tarikh Resit ' + esc(p.NoResit || ''), `<form id="fTarikhResit"><div class="form-group"><label for="f_TarikhResit">Tarikh bayar (DD/MM/YYYY)</label><input id="f_TarikhResit" class="input" value="${esc(p.TarikhBayar || todayStr())}" required></div><p class="text-xs text-muted">Tarikh ini dipaparkan pada resit sebagai TARIKH BAYAR. No. resit dan jumlah tidak berubah.</p><button type="submit" class="btn btn-primary mt-3">Simpan tarikh</button></form>`);
+    G('fTarikhResit').onsubmit = async e => {
+      e.preventDefault();
+      if (STATE.busy) return;
+      STATE.busy = true; showLoader(true);
+      try {
+        const r = await callServer('kemaskiniTarikhResitHQ', [T_(), id, G('f_TarikhResit').value]);
+        p.TarikhBayar = r.TarikhBayar;
+        closeModal(); showToast('Tarikh resit dikemaskini.');
+        STATE.busy = false; showLoader(false);
+        await reloadBootstrap(true);
+        if (dariBaru) paparResitDijana(STATE._resitBaru);
+      } catch (x) { showToast('Ralat: ' + x); } finally { STATE.busy = false; showLoader(false); }
     };
   }
   // HQ lampirkan resit kemudian kepada bayaran yang belum ada lampiran
