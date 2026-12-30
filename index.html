@@ -580,7 +580,11 @@ body{background:#DDEEFF}
 
   // ---------- CARIAN TAIP ----------
   const normal_ = t => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
-  const padan_ = (teks, q) => { const t = normal_(teks); return normal_(q).split(' ').every(w => t.includes(w)); };
+  const padan_ = (teks, q) => {
+    const t = normal_(teks), qn = normal_(q);
+    if (/^[+\d][\d\s+-]*$/.test(qn) && qn.replace(/\D/g, '').length >= 3) { const d = qn.replace(/\D/g, '').replace(/^60/, '0').replace(/^0/, ''); return t.includes(d); }
+    return qn.split(' ').every(w => t.includes(w));
+  };
   // Nama ibu bapa / penjaga bagi setiap murid, supaya murid boleh dicari menggunakan nama ibu bapa
   function indeksPenjaga() {
     const d = STATE.data || {}, P = d.ibuBapaList || [];
@@ -589,7 +593,8 @@ body{background:#DDEEFF}
       penjaga: [((P.find(x => x.IdIbuBapa === m.IdIbuBapa) || {}).NamaPenuh), m.NamaPenjaga, m.NamaBapa, m.NamaIbu].filter(Boolean).join(' ')
     }));
   }
-  const kataKunci_ = (teks, idx) => { const t = normal_(teks); return t + ' ' + idx.filter(m => t.includes(m.nama)).map(m => normal_(m.penjaga)).join(' '); };
+  const nomborTel_ = t => (String(t).match(/\+?\d[\d\s-]{6,}\d/g) || []).map(n => { const d = n.replace(/\D/g, ''); const t0 = d.replace(/^60/, '0'); return [d, t0, t0.replace(/^0/, ''), '6' + t0].join(' '); }).join(' ');
+  const kataKunci_ = (teks, idx) => { const t = normal_(teks); return t + ' ' + nomborTel_(teks) + ' ' + idx.filter(m => t.includes(m.nama)).map(m => normal_(m.penjaga)).join(' '); };
 
   // Senarai pilihan yang panjang (murid, ibu bapa, tutor, pendaftaran...) mendapat ruang "Taip untuk cari" di atasnya
   function pasangCarianSelect(root) {
@@ -1514,6 +1519,7 @@ body{background:#DDEEFF}
     return card(tajuk + ' · Kelas Individu (' + ind.length + ')', tbl(kepala, ind.map(baris)), butang) +
       card(tajuk + ' · Kelas Berkumpulan (' + kum.length + ')', tbl(kepala, kum.map(baris)));
   }
+  const labelIbuBapa = p => p.NamaPenuh + (p.NoTelefon ? ' · ' + p.NoTelefon : '');
   const SEL = (arr, v, l) => arr.map(x => [x[v], typeof l === 'function' ? l(x) : x[l]]);
   const TIADA_TUTOR = 'TUTOR BELUM TERSEDIA';
   const SEL_TUTOR = list => [['', TIADA_TUTOR]].concat(SEL(list, 'IdTutor', 'NamaPenuh'));
@@ -1739,7 +1745,7 @@ body{background:#DDEEFF}
   }
   function openMuridModal(m) {
     m = m || {}; const d = STATE.data;
-    formModal(m.IdMurid ? 'Kemaskini Murid' : 'Tambah Murid', [['IdIbuBapa','Ibu bapa / penjaga (boleh dipautkan kemudian)','select',m.IdIbuBapa,[['','— Belum dipautkan —']].concat(SEL(d.ibuBapaList,'IdIbuBapa','NamaPenuh'))],['NamaPenuh','Nama murid','text',m.NamaPenuh],['TarikhLahir','Tarikh lahir (DD/MM/YYYY)','text',m.TarikhLahir],['Umur','Umur','number',m.Umur],['PeringkatSekolah','Peringkat','select',m.PeringkatSekolah||'Sekolah Rendah',['Sekolah Rendah','Sekolah Menengah']],['NamaSekolah','Nama sekolah','text',m.NamaSekolah],['TahunTingkatan','Tahun / tingkatan','text',m.TahunTingkatan],['NamaIbu','Nama ibu','text',m.NamaIbu],['NamaBapa','Nama bapa','text',m.NamaBapa],['NamaPenjaga','Nama penjaga','text',m.NamaPenjaga],['NoTelIbuBapa','No. tel ibu bapa','text',m.NoTelIbuBapa],['EmelIbuBapa','Emel ibu bapa','email',m.EmelIbuBapa],['Status','Status','select',m.Status||'Aktif',['Aktif','Tidak Aktif']]], 'saveMurid', m.IdMurid ? { IdMurid: m.IdMurid } : {});
+    formModal(m.IdMurid ? 'Kemaskini Murid' : 'Tambah Murid', [['IdIbuBapa','Ibu bapa / penjaga (boleh dipautkan kemudian)','select',m.IdIbuBapa,[['','— Belum dipautkan —']].concat(SEL(d.ibuBapaList,'IdIbuBapa',labelIbuBapa))],['NamaPenuh','Nama murid','text',m.NamaPenuh],['TarikhLahir','Tarikh lahir (DD/MM/YYYY)','text',m.TarikhLahir],['Umur','Umur','number',m.Umur],['PeringkatSekolah','Peringkat','select',m.PeringkatSekolah||'Sekolah Rendah',['Sekolah Rendah','Sekolah Menengah']],['NamaSekolah','Nama sekolah','text',m.NamaSekolah],['TahunTingkatan','Tahun / tingkatan','text',m.TahunTingkatan],['NamaIbu','Nama ibu','text',m.NamaIbu],['NamaBapa','Nama bapa','text',m.NamaBapa],['NamaPenjaga','Nama penjaga','text',m.NamaPenjaga],['NoTelIbuBapa','No. tel ibu bapa','text',m.NoTelIbuBapa],['EmelIbuBapa','Emel ibu bapa','email',m.EmelIbuBapa],['Status','Status','select',m.Status||'Aktif',['Aktif','Tidak Aktif']]], 'saveMurid', m.IdMurid ? { IdMurid: m.IdMurid } : {});
     if (m.IdMurid) {
       const ib = d.ibuBapaList.find(p => p.IdIbuBapa === m.IdIbuBapa);
       G('modalContainer').querySelector('form').insertAdjacentHTML('afterbegin', `<div class="notice">ID log masuk ibu bapa / penjaga: ${loginCell(ib && ib.IdLogin)}<br><span class="text-xs">Murid tiada akaun sendiri. Untuk tetapkan semula kata laluan, buka Pengurusan Ibu Bapa.</span></div>`);
