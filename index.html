@@ -1010,10 +1010,10 @@ body{background:#DDEEFF}
               <thead><tr><th>ID</th><th>Nama Murid</th><th>Peringkat & Sekolah</th><th>Ibu Bapa / Penjaga</th><th>Subjek & Baki Sesi</th><th>Status</th><th>Tindakan</th></tr></thead>
               <tbody>
                 ${list.map(m => {
-                  const subs = d.daftarList.filter(x => x.IdMurid === m.IdMurid && x.Status === 'Aktif').map(x => {
+                  const subs = d.daftarList.filter(x => x.IdMurid === m.IdMurid).map(x => {
                     const sb = d.subjekList.find(s => s.IdSubjek === x.IdSubjek);
                     const tt = d.tutorList.find(t => t.IdTutor === x.IdTutor);
-                    return `<div class="text-xs" style="margin-bottom:3px">• <b>${esc(nm(d.subjekList,'IdSubjek',x.IdSubjek,'NamaSubjek'))}</b> (${tt ? esc(tt.NamaPenuh) : '<span class="text-muted">' + TIADA_TUTOR + '</span>'}) — Baki: <b>${esc(x.BakiSesi)}/${esc(x.JumlahSesiPakej)}</b> ${btnEdit('openEditDaftar', x.IdDaftar)}</div>`;
+                    return `<div class="text-xs" style="margin-bottom:3px${x.Status === 'Aktif' ? '' : ';opacity:.6'}">• <b>${esc(nm(d.subjekList,'IdSubjek',x.IdSubjek,'NamaSubjek'))}</b>${x.Status === 'Aktif' ? '' : ' <span class="badge badge-warning">Tidak Aktif</span>'} (${tt ? esc(tt.NamaPenuh) : '<span class="text-muted">' + TIADA_TUTOR + '</span>'}) — Baki: <b>${esc(x.BakiSesi)}/${esc(x.JumlahSesiPakej)}</b> ${btnEdit('openEditDaftar', x.IdDaftar)} ${btnPadam('Pendaftaran', x.IdDaftar, m.NamaPenuh + ' · ' + nm(d.subjekList,'IdSubjek',x.IdSubjek,'NamaSubjek'))}</div>`;
                   }).join('');
                   return `<tr>
                     <td class="font-bold">${esc(m.IdMurid)}</td>
@@ -1081,7 +1081,7 @@ body{background:#DDEEFF}
                     <td>${esc(pk.BilanganSesi)} sesi</td>
                     <td class="font-bold">${rm(pk.HargaPakej)}</td>
                     <td class="font-bold">${rm(pk.KadarElaunSesi)}</td>
-                    <td><button class="btn btn-outline btn-sm" onclick='openPakejModal(${J(pk)})'>Edit</button></td>
+                    <td><div class="flex gap-2"><button class="btn btn-outline btn-sm" onclick='openPakejModal(${J(pk)})'>Edit</button>${btnPadam('Pakej', pk.IdPakej, pk.NamaPakej)}</div></td>
                   </tr>`).join('')}
               </tbody>
             </table>
@@ -1123,7 +1123,8 @@ body{background:#DDEEFF}
                       ${x.IdPembayaranElaun ? '<span class="text-xs text-muted">Dikunci (Dibayar)</span>' : `
                         ${btnEdit('openEditSesi', x.IdSesi)}
                         <button class="btn btn-success btn-sm" onclick="hqSahSesi('${esc(x.IdSesi)}', 'Telah Mengajar', 'Ya')">Sah</button>
-                        <button class="btn btn-danger btn-sm" onclick="hqSahSesi('${esc(x.IdSesi)}', 'Dibatalkan', 'Tidak')">Batal</button>
+                        <button class="btn btn-yellow btn-sm" onclick="hqSahSesi('${esc(x.IdSesi)}', 'Dibatalkan', 'Tidak')">Batal</button>
+                        ${btnPadam('Sesi', x.IdSesi, x.TarikhSesi + ' · ' + (st ? st.NamaPenuh : x.IdMurid) + ' · ' + nm(d.subjekList,'IdSubjek',x.IdSubjek,'NamaSubjek'))}
                       `}
                     </td>
                   </tr>`;
@@ -1157,6 +1158,7 @@ body{background:#DDEEFF}
                       ${btnEdit('openEditLaporan', l.IdLaporan)}
                       <button class="btn btn-success btn-sm" onclick="hqTindakanLaporan('${esc(l.IdLaporan)}', 'Diterbitkan')">Terbitkan</button>
                       <button class="btn btn-yellow btn-sm" onclick="hqMintaBetulLaporan('${esc(l.IdLaporan)}')">Pembetulan</button>
+                      ${btnPadam('Laporan', l.IdLaporan, NAMA_BULAN[l.Bulan] + ' ' + l.Tahun + ' · ' + (st ? st.NamaPenuh : l.IdMurid))}
                     </td>
                   </tr>`;
                 }).join('') || '<tr><td colspan="6" class="text-muted">Belum ada laporan dihantar.</td></tr>'}
@@ -1198,7 +1200,7 @@ body{background:#DDEEFF}
               </tbody>
             </table>
           </div>
-        </div>` + card('Sejarah Bayaran Elaun (semua bulan)', tbl(['Bulan','Tutor','Jumlah bersih','Tarikh bayar','Slip'], d.pembayaranElaunList.filter(r => r.StatusBayaran === 'Telah Dibayar').map(r => [esc(NAMA_BULAN[r.Bulan] + ' ' + r.Tahun), esc(nm(d.tutorList, 'IdTutor', r.IdTutor, 'NamaPenuh')), rm(r.JumlahBersih), esc(r.TarikhBayar), butangSlip(r.IdBayarElaun)])));
+        </div>` + card('Sejarah Bayaran Elaun (semua bulan)', tbl(['Bulan','Tutor','Jumlah bersih','Tarikh bayar','Slip'], d.pembayaranElaunList.filter(r => r.StatusBayaran === 'Telah Dibayar').map(r => [esc(NAMA_BULAN[r.Bulan] + ' ' + r.Tahun), esc(nm(d.tutorList, 'IdTutor', r.IdTutor, 'NamaPenuh')), rm(r.JumlahBersih), esc(r.TarikhBayar), `<div class="flex gap-2">${butangSlip(r.IdBayarElaun)}${btnPadam('Elaun', r.IdBayarElaun, nm(d.tutorList, 'IdTutor', r.IdTutor, 'NamaPenuh') + ' · ' + NAMA_BULAN[r.Bulan] + ' ' + r.Tahun + ' · ' + rm(r.JumlahBersih), 'Batal bayaran')}</div>`])));
     }
 
     if (page === 'receipts') return halamanResitBelanja(d, q);
@@ -1223,7 +1225,15 @@ body{background:#DDEEFF}
                     <td>${rm(inv.JumlahDibayar)}</td>
                     <td>${esc(inv.TarikhAkhir)}</td>
                     <td><span class="badge ${inv.StatusYuran === 'Telah Dibayar' ? 'badge-success' : inv.StatusYuran === 'Tertunggak' ? 'badge-danger' : 'badge-warning'}">${esc(inv.StatusYuran)}</span></td>
-                    <td class="flex gap-2">${inv.StatusYuran === 'Telah Dibayar' || inv.StatusYuran === 'Menunggu Pengesahan' ? '-' : btnEdit('openEditInvois', inv.IdInvois) + ` <button class="btn btn-success btn-sm" data-id="${esc(inv.IdInvois)}" onclick="openBayarManualModal(this.dataset.id)">Tanda Dibayar</button>`}</td>
+                    <td class="flex gap-2" style="flex-wrap:wrap">${(() => {
+                      const bayar = d.bayaranYuranList.filter(p => p.IdInvois === inv.IdInvois && p.StatusPengesahan === 'Disahkan'), akhir = bayar[0];
+                      const info = inv.NoInvois + ' · ' + (st ? st.NamaPenuh : inv.IdMurid) + ' · ' + rm(inv.JumlahPerluBayar);
+                      let h = '';
+                      if (inv.StatusYuran === 'Menunggu Pengesahan') h += '<span class="text-xs text-muted">Bukti menunggu pengesahan (lihat jadual di bawah)</span>';
+                      else if (inv.StatusYuran !== 'Telah Dibayar') h += btnEdit('openEditInvois', inv.IdInvois) + ` <button class="btn btn-success btn-sm" data-id="${esc(inv.IdInvois)}" onclick="openBayarManualModal(this.dataset.id)">Tanda Dibayar</button>`;
+                      if (akhir) h += ` <button class="btn btn-outline btn-sm" onclick='cetakResitYuran(${J(akhir)})'>Resit</button> <button class="btn btn-outline btn-sm" data-id="${esc(akhir.IdBayarYuran)}" onclick="editTarikhResit(this.dataset.id)" title="Tarikh bayar kini: ${esc(akhir.TarikhBayar)}">Edit tarikh</button>`;
+                      return h + ' ' + btnPadam('Invois', inv.IdInvois, info);
+                    })()}</td>
                   </tr>`;
                 }).join('')}
               </tbody>
@@ -1252,6 +1262,7 @@ body{background:#DDEEFF}
                       ` : (p.NoResit ? `<button class="btn btn-outline btn-sm" onclick='cetakResitYuran(${J(p)})'>Resit (${esc(p.NoResit)})</button>` : '-')}
                       ${p.StatusPengesahan !== 'Ditolak' ? `<button class="btn btn-outline btn-sm" data-id="${esc(p.IdBayarYuran)}" onclick="editTarikhResit(this.dataset.id)">Edit tarikh</button>` : ''}
                       ${p.StatusPengesahan !== 'Ditolak' && !p.BuktiUrl ? `<button class="btn btn-outline btn-sm" data-id="${esc(p.IdBayarYuran)}" onclick="openLampirBuktiModal(this.dataset.id)">Lampir resit</button>` : ''}
+                      ${btnPadam('Bayaran', p.IdBayarYuran, (p.NoResit || 'Tiada resit') + ' · ' + (st ? st.NamaPenuh : p.IdMurid) + ' · ' + rm(p.JumlahBayar) + ' · ' + p.TarikhBayar + ' (' + p.StatusPengesahan + ')')}
                     </td>
                   </tr>`;
                 }).join('')}
@@ -1279,7 +1290,7 @@ body{background:#DDEEFF}
                     <td class="text-xs">${esc(a.Nota || '-')}</td>
                     <td><span class="badge ${a.Status === 'Diluluskan' ? 'badge-success' : 'badge-warning'}">${esc(a.Status)}</span></td>
                     <td>
-                      ${a.Status !== 'Diluluskan' ? `<button class="btn btn-primary btn-sm" onclick='openLulusAddOnModal(${J(a)})'>Proses & Luluskan</button>` : '<span class="text-xs text-muted">Selesai</span>'}
+                      <div class="flex gap-2">${a.Status !== 'Diluluskan' ? `<button class="btn btn-primary btn-sm" onclick='openLulusAddOnModal(${J(a)})'>Proses & Luluskan</button>` : '<span class="text-xs text-muted">Selesai</span>'}${btnPadam('AddOn', a.IdAddOn, (st ? st.NamaPenuh : a.IdMurid) + ' · ' + a.SubjekDimohon)}</div>
                     </td>
                   </tr>`;
                 }).join('') || '<tr><td colspan="7" class="text-muted">Tiada permohonan add-on baharu.</td></tr>'}
@@ -1307,7 +1318,7 @@ body{background:#DDEEFF}
                     <td class="text-xs">${esc(f.Komen)}</td>
                     <td><span class="badge ${f.MohonTukarTutor === 'Ya' ? 'badge-danger' : 'badge-info'}">${esc(f.MohonTukarTutor)}</span></td>
                     <td class="text-xs">${esc(f.ResponsHQ || '-')}</td>
-                    <td><button class="btn btn-outline btn-sm" onclick="hqBalasFeedback('${esc(f.IdFeedback)}')">Balas</button></td>
+                    <td><div class="flex gap-2"><button class="btn btn-outline btn-sm" onclick="hqBalasFeedback('${esc(f.IdFeedback)}')">Balas</button>${btnPadam('Feedback', f.IdFeedback, f.Tarikh + ' · ' + (st ? st.NamaPenuh : f.IdMurid))}</div></td>
                   </tr>`;
                 }).join('') || '<tr><td colspan="7" class="text-muted">Tiada maklum balas setakat ini.</td></tr>'}
               </tbody>
@@ -1334,7 +1345,8 @@ body{background:#DDEEFF}
                     <td>${esc(r.PaparDiWeb)}</td>
                     <td class="flex gap-2">
                       <button class="btn btn-success btn-sm" onclick="hqUrusReview('${esc(r.IdReview)}', 'Diluluskan', 'Ya')">Lulus & Papar</button>
-                      <button class="btn btn-danger btn-sm" onclick="hqUrusReview('${esc(r.IdReview)}', 'Ditolak', 'Tidak')">Tolak</button>
+                      <button class="btn btn-yellow btn-sm" onclick="hqUrusReview('${esc(r.IdReview)}', 'Ditolak', 'Tidak')">Tolak</button>
+                      ${btnPadam('Review', r.IdReview, r.NamaPenjaga + ' · ' + r.Tarikh)}
                     </td>
                   </tr>`).join('')}
               </tbody>
@@ -1460,6 +1472,23 @@ body{background:#DDEEFF}
     const nama = nm(L[0], L[1], id, 'NamaPenuh');
     if (confirm('Padam ' + L[2] + ' ini?\n\n' + nama + ' (' + id + ')\n\nRekod profil' + (jenis === 'Murid' ? '' : ' dan akaun log masuk') + ' akan dipadam. Tindakan ini tidak boleh dibatalkan.')) act('padamId', [T_(), jenis, id], 'ID berjaya dipadam.');
   }
+  // ---------- PADAM REKOD (berpusat; peraturan disemak di pelayan) ----------
+  const LABEL_PADAM = { Invois: 'invois', Bayaran: 'rekod bayaran', Pendaftaran: 'pendaftaran subjek', Sesi: 'rekod sesi', Laporan: 'laporan', Pakej: 'pakej',
+    AddOn: 'permohonan add-on', Feedback: 'maklum balas', Review: 'testimoni', Gaji: 'rekod bayaran gaji', Elaun: 'rekod bayaran elaun' };
+  const NOTA_PADAM = {
+    Invois: 'Invois yang sudah ada bayaran perlu dipadam rekod bayarannya dahulu.',
+    Bayaran: 'Jumlah dibayar pada invois akan dikurangkan semula dan resit rasmi bagi bayaran ini terbatal.',
+    Pendaftaran: 'Jadual kelas bagi pendaftaran ini turut dipadam.',
+    Sesi: 'Jika sesi ini "Telah Mengajar", baki sesi pakej murid akan dipulangkan.',
+    Elaun: 'Sesi bulan itu dibuka semula supaya elaun boleh dilaras dan disahkan semula.',
+    Gaji: 'Gaji bulan itu boleh disahkan semula selepas ini.'
+  };
+  const btnPadam = (jenis, id, info, teks) => `<button class="btn btn-danger btn-sm" data-jenis="${esc(jenis)}" data-id="${esc(id)}" data-info="${esc(info || '')}" onclick="padamRekod(this.dataset.jenis, this.dataset.id, this.dataset.info)">${teks || 'Padam'}</button>`;
+  function padamRekod(jenis, id, info) {
+    const L = LABEL_PADAM[jenis] || 'rekod';
+    if (!confirm('Padam ' + L + ' ini?' + (info ? '\n\n' + info : '') + (NOTA_PADAM[jenis] ? '\n\n' + NOTA_PADAM[jenis] : '') + '\n\nTindakan ini direkodkan dalam log audit dan tidak boleh dibatalkan.')) return;
+    act('padamRekod', [T_(), jenis, id], L.charAt(0).toUpperCase() + L.slice(1) + ' dipadam.');
+  }
   async function refreshDashboard() {
     const btn = G('btnRefresh');
     if (btn) { btn.disabled = true; btn.textContent = 'Memuat semula...'; }
@@ -1557,7 +1586,7 @@ body{background:#DDEEFF}
       const semasa = x.inv.StatusYuran === 'Tertunggak' ? 'Tertunggak' : 'Belum Dibayar';
       return `<div class="card" style="padding:12px;margin-bottom:10px">
         <div class="font-bold text-sm">${esc(nm(d.muridList, 'IdMurid', x.inv.IdMurid, 'NamaPenuh'))} · ${esc(NAMA_BULAN[x.inv.Bulan])} ${esc(x.inv.Tahun)}</div>
-        <div class="text-xs text-muted">${esc(x.inv.NoInvois)} · Baki ${rm(x.baki)} · Status kini: ${esc(x.inv.StatusYuran)}</div>
+        <div class="text-xs text-muted">${esc(x.inv.NoInvois)} · Baki ${rm(x.baki)} · Status kini: ${esc(x.inv.StatusYuran)} ${btnPadam('Invois', x.inv.IdInvois, x.inv.NoInvois + ' · ' + nm(d.muridList, 'IdMurid', x.inv.IdMurid, 'NamaPenuh') + ' · ' + NAMA_BULAN[x.inv.Bulan] + ' ' + x.inv.Tahun, 'Padam invois')}</div>
         <div class="form-group" style="margin-top:8px"><label for="sy_${k}">Status</label>
           <select id="sy_${k}" class="input" onchange="G('syBayar_${k}').hidden = this.value !== 'Dibayar'; if (this.value !== 'Dibayar') G('syFail_${k}').value = ''">
             <option value="Dibayar">Dibayar</option>
@@ -1575,7 +1604,7 @@ body{background:#DDEEFF}
     openModal('Status Yuran: ' + esc(g.nama), `<form id="fStatusYuran">${baris}
       <div class="form-grid">
         <div class="form-group"><label for="syKaedah">Kaedah bayaran (untuk yang Dibayar)</label><select id="syKaedah" class="input">${['Tunai','Pindahan bank','QR DuitNow','Cek','Lain-lain'].map(k => `<option>${k}</option>`).join('')}</select></div>
-        <div class="form-group"><label for="syTarikh">Tarikh bayar (DD/MM/YYYY)</label><input id="syTarikh" class="input" value="${esc(todayStr())}"></div>
+        <div class="form-group"><label for="syTarikh">Tarikh ibu bapa membayar (DD/MM/YYYY)</label><input id="syTarikh" class="input" value="${esc(todayStr())}"></div>
       </div>
       <button type="submit" class="btn btn-primary mt-3">Simpan status</button></form>`);
     G('fStatusYuran').onsubmit = async e => {
@@ -1709,7 +1738,12 @@ body{background:#DDEEFF}
     formModal('Jana Invois ' + NAMA_BULAN[d.bulan] + ' ' + d.tahun, [['Caj','Caj tambahan (RM)','number',0],['Diskaun','Diskaun (RM)','number',0],['TarikhAkhir','Tarikh akhir bayaran (DD/MM/YYYY)','text','']], x => ({ api: 'janaInvoisBulananHQ', args: [T_(), d.bulan, d.tahun, x.Caj, x.Diskaun, x.TarikhAkhir] }));
   }
   function hqSahBayaran(id, t) {
-    if (t === 'Lulus') return act('sahkanBayaranYuranHQ', [T_(), id, 'Lulus', ''], 'Bayaran disahkan.');
+    if (t === 'Lulus') {
+      const p = (STATE.data.bayaranYuranList || []).find(x => x.IdBayarYuran === id) || {};
+      formModal('Sahkan Bayaran ' + rm(p.JumlahBayar), [['TarikhBayar','Tarikh ibu bapa membayar (DD/MM/YYYY)','text',p.TarikhBayar || todayStr()],['Catatan','Catatan (pilihan)','text','']], x => ({ api: 'sahkanBayaranYuranHQ', args: [T_(), id, 'Lulus', x.Catatan, x.TarikhBayar] }));
+      G('modalContainer').querySelector('form .form-grid').insertAdjacentHTML('afterend', '<p class="text-xs text-muted">Tarikh ini dicetak pada resit rasmi. Contoh: ibu bapa membayar semalam tetapi anda mengesahkan hari ini, kekalkan tarikh semalam. Tarikh masih boleh diubah kemudian melalui butang "Edit tarikh".</p>');
+      return;
+    }
     formModal('Tolak Bayaran', [['Catatan','Sebab penolakan','textarea','']], x => ({ api: 'sahkanBayaranYuranHQ', args: [T_(), id, 'Tolak', x.Catatan] }));
   }
   function ejaNombor(n) {
@@ -1836,7 +1870,7 @@ body{background:#DDEEFF}
   const gajiBulan = (id, d) => d.gajiList.find(g => String(g.IdStaf) === String(id) && Number(g.Bulan) === d.bulan && Number(g.Tahun) === d.tahun);
   const butangSlipGaji = id => `<button class="btn btn-outline btn-sm" data-id="${esc(id)}" onclick="cetakSlipGaji(this.dataset.id)">Cetak slip</button>`;
   function jadualGaji(list) {
-    return tbl(['Bulan','Nama','Jawatan','Gaji bersih','Tarikh bayar',''], list.map(g => [esc(NAMA_BULAN[g.Bulan] + ' ' + g.Tahun), esc(g.NamaPenuh), esc(g.Jawatan), `<b>${rm(g.GajiBersih)}</b>`, esc(g.TarikhBayar), butangSlipGaji(g.IdGaji)]));
+    return tbl(['Bulan','Nama','Jawatan','Gaji bersih','Tarikh bayar',''], list.map(g => [esc(NAMA_BULAN[g.Bulan] + ' ' + g.Tahun), esc(g.NamaPenuh), esc(g.Jawatan), `<b>${rm(g.GajiBersih)}</b>`, esc(g.TarikhBayar), STATE.data.role === 'HQ' ? `<div class="flex gap-2">${butangSlipGaji(g.IdGaji)}${btnPadam('Gaji', g.IdGaji, g.NamaPenuh + ' · ' + NAMA_BULAN[g.Bulan] + ' ' + g.Tahun + ' · ' + rm(g.GajiBersih), 'Batal bayaran')}</div>` : butangSlipGaji(g.IdGaji)]));
   }
   function halamanStaf(d, q) {
     const L = d.stafList.filter(x => !q || (x.NamaPenuh + ' ' + x.Jawatan + ' ' + x.IdLogin).toLowerCase().includes(q));
@@ -1957,8 +1991,8 @@ body{background:#DDEEFF}
     if (page === 'my_students') return card('Murid Saya (' + M.length + ')', tbl(['Murid','Sekolah','Tahun','Subjek','Baki sesi'], M.map(m => { const e = d.daftarSaya.filter(x => x.IdMurid === m.IdMurid); return [esc(m.NamaPenuh), esc(m.NamaSekolah), esc(m.TahunTingkatan), esc(e.map(x => nm(d.subjekList,'IdSubjek',x.IdSubjek,'NamaSubjek')).join(', ')), e.reduce((a, x) => a + Number(x.BakiSesi || 0), 0)]; })));
     if (page === 'my_schedule') return kadJadualBerasingan('Jadual Mengajar Saya', d.jadualSaya, d.subjekList, ['Hari','Masa','Murid','Subjek','Jenis','Status',''], j => [esc(j.Hari), esc(j.MasaMula + ' - ' + j.MasaTamat), esc(nm(d.muridSaya,'IdMurid',j.IdMurid,'NamaPenuh')), esc(nm(d.subjekList,'IdSubjek',j.IdSubjek,'NamaSubjek')), esc(j.JenisKelas), badge(j.Status), btnJadual(j.IdJadual)], '<button class="btn btn-primary btn-sm" onclick="openJadualModal()">+ Tambah jadual</button>') +
       '<p class="text-xs text-muted">Jadual yang anda tambah atau ubah dimaklumkan kepada HQ dan dipaparkan kepada ibu bapa murid. Untuk berhenti mengajar sesuatu slot, Edit dan tukar Status kepada Tidak Aktif. Jadual yang tersalah isi boleh dipadam.</p>';
-    if (page === 'my_sessions') return card('Rekod Sesi Mengajar', tbl(['Tarikh','Murid','Subjek','Status','Pengesahan HQ',''], d.sesiSaya.map(s => [esc(s.TarikhSesi), esc(nm(d.muridSaya,'IdMurid',s.IdMurid,'NamaPenuh')), esc(nm(d.subjekList,'IdSubjek',s.IdSubjek,'NamaSubjek')), badge(s.StatusSesi), badge(s.DisahkanHQ === 'Ya' ? 'Disahkan' : 'Menunggu'), s.IdPembayaranElaun ? '<span class="text-xs text-muted">Dikunci</span>' : btnEdit('openEditSesi', s.IdSesi)])), '<button class="btn btn-primary btn-sm" onclick="openRekodSesiModal()">Rekod sesi</button>');
-    if (page === 'my_reports') return card('Laporan Bulanan', tbl(['Murid','Bulan','Topik','Status',''], d.laporanSaya.map(l => [esc(nm(d.muridSaya,'IdMurid',l.IdMurid,'NamaPenuh')), esc(NAMA_BULAN[l.Bulan] + ' ' + l.Tahun), esc(l.Topik), badge(l.StatusLaporan), `<button class="btn btn-outline btn-sm" onclick='viewLaporanModal(${J(l)})'>Lihat</button> ${l.StatusLaporan !== 'Diterbitkan' ? btnEdit('openEditLaporan', l.IdLaporan) : ''}`])), '<button class="btn btn-primary btn-sm" onclick="openLaporanModal()">Hantar laporan</button>');
+    if (page === 'my_sessions') return card('Rekod Sesi Mengajar', tbl(['Tarikh','Murid','Subjek','Status','Pengesahan HQ',''], d.sesiSaya.map(s => [esc(s.TarikhSesi), esc(nm(d.muridSaya,'IdMurid',s.IdMurid,'NamaPenuh')), esc(nm(d.subjekList,'IdSubjek',s.IdSubjek,'NamaSubjek')), badge(s.StatusSesi), badge(s.DisahkanHQ === 'Ya' ? 'Disahkan' : 'Menunggu'), s.IdPembayaranElaun ? '<span class="text-xs text-muted">Dikunci</span>' : `<div class="flex gap-2">${btnEdit('openEditSesi', s.IdSesi)}${s.DisahkanHQ === 'Ya' ? '' : btnPadam('Sesi', s.IdSesi, s.TarikhSesi + ' · ' + nm(d.muridSaya,'IdMurid',s.IdMurid,'NamaPenuh'))}</div>`])), '<button class="btn btn-primary btn-sm" onclick="openRekodSesiModal()">Rekod sesi</button>');
+    if (page === 'my_reports') return card('Laporan Bulanan', tbl(['Murid','Bulan','Topik','Status',''], d.laporanSaya.map(l => [esc(nm(d.muridSaya,'IdMurid',l.IdMurid,'NamaPenuh')), esc(NAMA_BULAN[l.Bulan] + ' ' + l.Tahun), esc(l.Topik), badge(l.StatusLaporan), `<button class="btn btn-outline btn-sm" onclick='viewLaporanModal(${J(l)})'>Lihat</button> ${l.StatusLaporan !== 'Diterbitkan' ? btnEdit('openEditLaporan', l.IdLaporan) + ' ' + btnPadam('Laporan', l.IdLaporan, NAMA_BULAN[l.Bulan] + ' ' + l.Tahun + ' · ' + nm(d.muridSaya,'IdMurid',l.IdMurid,'NamaPenuh')) : ''}`])), '<button class="btn btn-primary btn-sm" onclick="openLaporanModal()">Hantar laporan</button>');
     if (page === 'my_allowance') { const e = d.elaunBulanIni; return card('Elaun ' + NAMA_BULAN[d.bulan] + ' ' + d.tahun + ' - ' + rm(e.jumlahBersih) + ' (' + esc(e.statusBayaran) + ')', tbl(['Murid','Subjek','Sesi','Kadar','Elaun'], e.pecahan.map(p => [esc(p.namaMurid), esc(p.namaSubjek), p.sesiMengajar, rm(p.kadar), rm(p.elaun)])), '<button class="btn btn-primary btn-sm" onclick="cetakSlipElaun(STATE.data.elaunBulanIni)">Cetak Slip (A4)</button>') + card('Sejarah Bayaran Elaun', tbl(['Bulan','Sesi','Jumlah bersih','Status','Slip'], d.sejarahElaun.map(p => [esc(NAMA_BULAN[p.Bulan] + ' ' + p.Tahun), esc(p.JumlahSesi), rm(p.JumlahBersih), badge(p.StatusBayaran), butangSlip(p.IdBayarElaun)]))); }
     return `<div class="stats-grid mb-4">${stat('Murid aktif', S.jumlahMurid)}${stat('Sesi bulan ini', S.sesiBulanIni)}${stat('Elaun bulan ini', rm(S.elaunBulanIni))}${stat('Status bayaran', esc(S.statusPembayaran))}</div>` + card('Jadual Mengajar', jad);
   }
@@ -1994,10 +2028,10 @@ body{background:#DDEEFF}
     if (page === 'child_classes') return card('Subjek dan Baki Sesi', tbl(['Anak','Subjek','Tutor','Pakej','Digunakan','Baki'], d.daftarAnak.map(x => [esc(mur(x.IdMurid)), esc(sub(x.IdSubjek)), esc(tut(x.IdTutor)), x.JumlahSesiPakej, x.SesiDigunakan, `<b>${esc(x.BakiSesi)}</b>`]))) + card('Maklumat Anak', tbl(['Nama','Peringkat','Sekolah','Tutor',''], A.map(m => { const t = [...new Set(d.daftarAnak.filter(x => x.IdMurid === m.IdMurid).map(x => tut(x.IdTutor)))]; return [esc(m.NamaPenuh), esc(m.PeringkatSekolah + ' ' + (m.TahunTingkatan || '')), esc(m.NamaSekolah), esc(t.length ? t.join(', ') : TIADA_TUTOR), btnEdit('openEditAnak', m.IdMurid)]; })));
     if (page === 'child_schedule') return card('Jadual Kelas', tbl(['Hari','Masa','Anak','Subjek','Tutor','Jenis'], d.jadualAnak.map(j => [esc(j.Hari), esc(j.MasaMula + ' - ' + j.MasaTamat), esc(mur(j.IdMurid)), esc(sub(j.IdSubjek)), esc(tut(j.IdTutor)), esc(j.JenisKelas)])));
     if (page === 'child_reports') return card('Laporan Bulanan', tbl(['Anak','Bulan','Subjek','Topik',''], d.laporanAnak.map(l => [esc(mur(l.IdMurid)), esc(NAMA_BULAN[l.Bulan] + ' ' + l.Tahun), esc(sub(l.IdSubjek)), esc(l.Topik), `<button class="btn btn-outline btn-sm" onclick='viewLaporanModal(${J(l)})'>Lihat</button>`])));
-    if (page === 'parent_fees') { const b = d.bankHQ || {}; return card('Maklumat Pembayaran', kotakBayaran(b)) + card('Invois Yuran', tbl(['No. invois','Bulan','Jumlah','Status',''], d.invoisAnak.map(i => [esc(i.NoInvois), esc(NAMA_BULAN[i.Bulan] + ' ' + i.Tahun), rm(i.JumlahPerluBayar), badge(i.StatusYuran), (i.StatusYuran === 'Belum Dibayar' || i.StatusYuran === 'Pembayaran Sebahagian') ? `<button class="btn btn-primary btn-sm" onclick='openBuktiModal(${J(i)})'>Hantar bukti</button>` : '']))) + card('Sejarah Bayaran', tbl(['Tarikh','Jumlah','Status','Bukti saya','Resit rasmi'], d.bayaranAnak.map(p => [esc(p.TarikhBayar), rm(p.JumlahBayar), badge(p.StatusPengesahan), pautanBukti(p), p.NoResit ? `<button class="btn btn-outline btn-sm" onclick='cetakResitYuran(${J(p)})'>Resit ${esc(p.NoResit)}</button>` : '-']))); }
-    if (page === 'parent_addon') return card('Permohonan Tambah Subjek', tbl(['Anak','Subjek','Status','Tarikh',''], d.addOnSaya.map(a => [esc(mur(a.IdMurid)), esc(a.SubjekDimohon), badge(a.Status), esc(a.TarikhMohon), a.Status === 'Permohonan Diterima' ? btnEdit('openEditAddOn', a.IdAddOn) : ''])), '<button class="btn btn-primary btn-sm" onclick="openAddOnModal()">Mohon subjek</button>');
-    if (page === 'parent_feedback') return card('Maklum Balas', tbl(['Kategori','Penilaian','Komen','Respons HQ','Status',''], d.feedbackSaya.map(f => [esc(f.Kategori), esc(f.Rating) + '/5', esc(f.Komen), esc(f.ResponsHQ || '-'), badge(f.Status || 'Baharu'), f.ResponsHQ ? '' : btnEdit('openEditFeedback', f.IdFeedback)])), '<button class="btn btn-primary btn-sm" onclick="openFeedbackModal()">Hantar maklum balas</button>');
-    if (page === 'parent_review') return card('Testimoni Laman Web', tbl(['Penilaian','Testimoni','Status',''], d.reviewSaya.map(r => [esc(r.Rating) + '/5', esc(r.Testimoni), badge(r.StatusLulus), btnEdit('openEditReview', r.IdReview)])), '<button class="btn btn-primary btn-sm" onclick="openReviewModal()">Tulis testimoni</button>');
+    if (page === 'parent_fees') { const b = d.bankHQ || {}; return card('Maklumat Pembayaran', kotakBayaran(b)) + card('Invois Yuran', tbl(['No. invois','Bulan','Jumlah','Status',''], d.invoisAnak.map(i => [esc(i.NoInvois), esc(NAMA_BULAN[i.Bulan] + ' ' + i.Tahun), rm(i.JumlahPerluBayar), badge(i.StatusYuran), (i.StatusYuran === 'Belum Dibayar' || i.StatusYuran === 'Pembayaran Sebahagian') ? `<button class="btn btn-primary btn-sm" onclick='openBuktiModal(${J(i)})'>Hantar bukti</button>` : '']))) + card('Sejarah Bayaran', tbl(['Tarikh','Jumlah','Status','Bukti saya','Resit rasmi'], d.bayaranAnak.map(p => [esc(p.TarikhBayar), rm(p.JumlahBayar), badge(p.StatusPengesahan), pautanBukti(p), p.NoResit ? `<button class="btn btn-outline btn-sm" onclick='cetakResitYuran(${J(p)})'>Resit ${esc(p.NoResit)}</button>` : p.StatusPengesahan === 'Menunggu Pengesahan' ? btnPadam('Bayaran', p.IdBayarYuran, rm(p.JumlahBayar) + ' · ' + p.TarikhBayar, 'Tarik balik bukti') : '-']))); }
+    if (page === 'parent_addon') return card('Permohonan Tambah Subjek', tbl(['Anak','Subjek','Status','Tarikh',''], d.addOnSaya.map(a => [esc(mur(a.IdMurid)), esc(a.SubjekDimohon), badge(a.Status), esc(a.TarikhMohon), a.Status === 'Diluluskan' ? '' : `<div class="flex gap-2">${a.Status === 'Permohonan Diterima' ? btnEdit('openEditAddOn', a.IdAddOn) : ''}${btnPadam('AddOn', a.IdAddOn, mur(a.IdMurid) + ' · ' + a.SubjekDimohon, 'Padam / Batal')}</div>`])), '<button class="btn btn-primary btn-sm" onclick="openAddOnModal()">Mohon subjek</button>');
+    if (page === 'parent_feedback') return card('Maklum Balas', tbl(['Kategori','Penilaian','Komen','Respons HQ','Status',''], d.feedbackSaya.map(f => [esc(f.Kategori), esc(f.Rating) + '/5', esc(f.Komen), esc(f.ResponsHQ || '-'), badge(f.Status || 'Baharu'), `<div class="flex gap-2">${f.ResponsHQ ? '' : btnEdit('openEditFeedback', f.IdFeedback)}${btnPadam('Feedback', f.IdFeedback, f.Kategori + ' · ' + String(f.Komen || '').slice(0, 40))}</div>`])), '<button class="btn btn-primary btn-sm" onclick="openFeedbackModal()">Hantar maklum balas</button>');
+    if (page === 'parent_review') return card('Testimoni Laman Web', tbl(['Penilaian','Testimoni','Status',''], d.reviewSaya.map(r => [esc(r.Rating) + '/5', esc(r.Testimoni), badge(r.StatusLulus), `<div class="flex gap-2">${btnEdit('openEditReview', r.IdReview)}${btnPadam('Review', r.IdReview, String(r.Testimoni || '').slice(0, 40))}</div>`])), '<button class="btn btn-primary btn-sm" onclick="openReviewModal()">Tulis testimoni</button>');
     return `<div class="stats-grid mb-4">${stat('Bilangan anak', S.bilAnak)}${stat('Subjek aktif', S.bilSubjek)}${stat('Baki sesi', S.sesiBerbaki)}${stat('Yuran bulan ini', rm(S.jumlahYuran))}${stat('Status bayaran', esc(S.statusPembayaran))}${stat('Laporan', S.bilLaporan)}</div>` + card('Jadual Kelas Anak', tbl(['Hari','Masa','Anak','Subjek'], d.jadualAnak.map(j => [esc(j.Hari), esc(j.MasaMula + ' - ' + j.MasaTamat), esc(mur(j.IdMurid)), esc(sub(j.IdSubjek))])));
   }
 
@@ -2069,7 +2103,7 @@ body{background:#DDEEFF}
     const i = STATE.data.invoisList.find(x => x.IdInvois === id);
     if (!i) return;
     const baki = Math.round((Number(i.JumlahPerluBayar) - Number(i.JumlahDibayar || 0)) * 100) / 100;
-    formModal('Tanda Dibayar: ' + esc(i.NoInvois), [['JumlahBayar','Jumlah diterima (RM)','number',baki],['TarikhBayar','Tarikh bayar (DD/MM/YYYY)','text',todayStr()],['KaedahBayar','Kaedah','select','Tunai',['Tunai','Pindahan bank','QR DuitNow','Cek','Lain-lain']],['Catatan','Catatan (pilihan)','text','']], 'rekodBayaranManualHQ', { IdInvois: id });
+    formModal('Tanda Dibayar: ' + esc(i.NoInvois), [['JumlahBayar','Jumlah diterima (RM)','number',baki],['TarikhBayar','Tarikh ibu bapa membayar (DD/MM/YYYY)','text',todayStr()],['KaedahBayar','Kaedah','select','Tunai',['Tunai','Pindahan bank','QR DuitNow','Cek','Lain-lain']],['Catatan','Catatan (pilihan)','text','']], 'rekodBayaranManualHQ', { IdInvois: id });
     G('modalContainer').querySelector('form .form-grid').insertAdjacentHTML('beforeend', '<div class="form-group"><label for="f_Fail">Resit / bukti pembayaran (pilihan)</label><input id="f_Fail" type="file" class="input" accept="image/jpeg,image/png,application/pdf"><span class="text-xs text-muted">Boleh dibiarkan kosong. Baki invois: ' + rm(baki) + '</span></div>');
     G('modalContainer').querySelector('form').onsubmit = async e => {
       e.preventDefault();
