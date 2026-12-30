@@ -715,6 +715,7 @@ body{background:#DDEEFF}
         { id: 'reports', label: 'Laporan Mengajar' },
         { id: 'allowances', label: 'Elaun & Bayaran Tutor' },
         { id: 'fees', label: 'Yuran & Pengesahan', badge: pendingPay },
+        { id: 'receipts', label: 'Resit Perbelanjaan' },
         { id: 'addons', label: 'Permohonan Add-On', badge: pendingAdd },
         { id: 'feedback', label: 'Feedback Ibu Bapa' },
         { id: 'reviews', label: 'Review Website' },
@@ -1223,6 +1224,7 @@ body{background:#DDEEFF}
         </div>` + card('Sejarah Bayaran Elaun (semua bulan)', tbl(['Bulan','Tutor','Jumlah bersih','Tarikh bayar','Slip'], d.pembayaranElaunList.filter(r => r.StatusBayaran === 'Telah Dibayar').map(r => [esc(NAMA_BULAN[r.Bulan] + ' ' + r.Tahun), esc(nm(d.tutorList, 'IdTutor', r.IdTutor, 'NamaPenuh')), rm(r.JumlahBersih), esc(r.TarikhBayar), butangSlip(r.IdBayarElaun)])));
     }
 
+    if (page === 'receipts') return halamanResitBelanja(d, q);
     if (page === 'fees') {
       return kadPeringatan(d, q) + `
         <div class="card mb-4">
@@ -1660,13 +1662,34 @@ body{background:#DDEEFF}
     formModal('Daftar Subjek Murid', [['IdMurid','Murid','select','',SEL(d.muridList,'IdMurid','NamaPenuh')],['IdSubjek','Subjek','subjek','',{kunci:'IdSubjek',lalai:true}],['IdPakej','Pakej','select','',[['','Tiada pakej']].concat(SEL(d.pakejList,'IdPakej','NamaPakej'))],['IdTutor','Tutor','select','',SEL_TUTOR(d.tutorList)],['HargaBulanan','Yuran bulanan (RM)','number'],['KadarElaunSesi','Elaun sesi (RM)','number'],['JumlahSesiPakej','Jumlah sesi pakej','number',8],['TarikhMula','Tarikh mula','text',todayStr()]], 'daftarSubjekMurid');
     isiLalaiSubjek(G('f_IdSubjek').value);
   }
+  // HQ: semua pendaftaran aktif. Tutor: hanya pendaftaran yang ditugaskan kepadanya.
   function openJadualModal() {
-    const d = STATE.data, L = d.daftarList.filter(x => x.Status === 'Aktif');
-    formModal('Tambah Jadual Kelas', [['IdDaftar','Murid dan subjek','select','',SEL(L,'IdDaftar',x => nm(d.muridList,'IdMurid',x.IdMurid,'NamaPenuh') + ' - ' + nm(d.subjekList,'IdSubjek',x.IdSubjek,'NamaSubjek'))],['Hari','Hari','select','',HARI],['MasaMula','Masa mula','time','16:00'],['MasaTamat','Masa tamat','time','17:00'],['TempohMinit','Tempoh (minit)','number',60],['JenisKelas','Jenis kelas','select','Online',['Online','Bersemuka']]], 'saveJadual', x => { const e = L.find(o => o.IdDaftar === x.IdDaftar) || {}; return { IdMurid: e.IdMurid, IdTutor: e.IdTutor, IdSubjek: e.IdSubjek, Status: 'Aktif' }; });
+    const d = STATE.data, M = d.muridList || d.muridSaya || [];
+    const L = (d.daftarList || d.daftarSaya || []).filter(x => x.Status === 'Aktif' && x.IdTutor);
+    if (!L.length) return showToast(d.role === 'Tutor' ? 'Tiada murid ditugaskan kepada anda lagi. Sila hubungi HQ.' : 'Tiada pendaftaran aktif yang mempunyai tutor.');
+    formModal('Tambah Jadual Kelas', [['IdDaftar','Murid dan subjek','select',L[0].IdDaftar,SEL(L,'IdDaftar',x => nm(M,'IdMurid',x.IdMurid,'NamaPenuh') + ' - ' + nm(d.subjekList,'IdSubjek',x.IdSubjek,'NamaSubjek'))],['Hari','Hari','select','Isnin',HARI],['MasaMula','Masa mula','time','16:00'],['MasaTamat','Masa tamat','time','17:00'],['JenisKelas','Jenis kelas','select','Online',['Online','Bersemuka']]], 'saveJadual', x => { const e = L.find(o => o.IdDaftar === x.IdDaftar) || {}; return { IdMurid: e.IdMurid, IdTutor: e.IdTutor, IdSubjek: e.IdSubjek, Status: 'Aktif' }; });
   }
+  // Pilihan dibina daripada pendaftaran aktif yang mempunyai tutor; jadual (jika ada) hanya mengisi masa.
+  // Sebelum ini borang bergantung pada jadual sahaja: tutor tanpa jadual mendapat senarai kosong dan ralat "tidak ditugaskan".
   function openRekodSesiModal() {
-    const d = STATE.data, L = d.jadualList || d.jadualSaya || [], M = d.muridList || d.muridSaya || [], S = d.subjekList || [];
-    formModal('Rekod Sesi Mengajar', [['IdJadual','Jadual','select','',SEL(L,'IdJadual',j => nm(M,'IdMurid',j.IdMurid,'NamaPenuh') + ' - ' + j.Hari + ' ' + j.MasaMula)],['TarikhSesi','Tarikh sesi (DD/MM/YYYY)','text',todayStr()],['StatusSesi','Status','select','Telah Mengajar',['Telah Mengajar','Dibatalkan']],['Catatan','Catatan','text','']], 'rekodSesiSelesai', x => { const j = L.find(o => o.IdJadual === x.IdJadual) || {}; return { IdMurid: j.IdMurid, IdTutor: j.IdTutor, IdSubjek: j.IdSubjek, MasaMula: j.MasaMula, MasaTamat: j.MasaTamat, TempohMinit: j.TempohMinit, JenisKelas: j.JenisKelas }; });
+    const d = STATE.data, tutor = d.role === 'Tutor';
+    const M = d.muridList || d.muridSaya || [];
+    const daftar = (tutor ? d.daftarSaya : d.daftarList).filter(x => x.Status === 'Aktif' && x.IdTutor);
+    const jadual = (d.jadualList || d.jadualSaya || []).filter(j => j.Status === 'Aktif');
+    const P = [];
+    daftar.forEach(e => {
+      const label = nm(M, 'IdMurid', e.IdMurid, 'NamaPenuh') + ' - ' + nm(d.subjekList, 'IdSubjek', e.IdSubjek, 'NamaSubjek') + (tutor ? '' : ' (' + namaTutor(d.tutorList, e.IdTutor) + ')');
+      const js = jadual.filter(j => j.IdDaftar ? j.IdDaftar === e.IdDaftar : (j.IdMurid === e.IdMurid && j.IdSubjek === e.IdSubjek && j.IdTutor === e.IdTutor));
+      if (js.length) js.forEach(j => P.push({ k: 'J:' + j.IdJadual, label: label + ' · ' + j.Hari + ' ' + j.MasaMula, e, j }));
+      else P.push({ k: 'D:' + e.IdDaftar, label: label + ' · tiada jadual', e, j: null });
+    });
+    if (!P.length) return showToast(tutor ? 'Tiada murid ditugaskan kepada anda lagi. Sila hubungi HQ.' : 'Tiada pendaftaran aktif yang mempunyai tutor.');
+    const masa = p => p.j ? [p.j.MasaMula, p.j.MasaTamat] : ['16:00', '17:00'];
+    formModal('Rekod Sesi Mengajar', [['Kelas','Murid dan subjek','select',P[0].k,P.map(p => [p.k, p.label])],['TarikhSesi','Tarikh sesi (DD/MM/YYYY)','text',todayStr()],['MasaMula','Masa mula','time',masa(P[0])[0]],['MasaTamat','Masa tamat','time',masa(P[0])[1]],['StatusSesi','Status','select','Telah Mengajar',['Telah Mengajar','Dibatalkan']],['Catatan','Catatan','text','']], 'rekodSesiSelesai', x => {
+      const p = P.find(o => o.k === x.Kelas) || {}, e = p.e || {}, j = p.j || {};
+      return { Kelas: undefined, IdJadual: j.IdJadual || '', IdMurid: e.IdMurid, IdTutor: e.IdTutor, IdSubjek: e.IdSubjek, TempohMinit: j.TempohMinit, JenisKelas: j.JenisKelas || 'Online' };
+    });
+    G('f_Kelas').onchange = () => { const p = P.find(o => o.k === G('f_Kelas').value); if (p && p.j) { G('f_MasaMula').value = p.j.MasaMula; G('f_MasaTamat').value = p.j.MasaTamat; } };
   }
   const hqSahSesi = (id, st, sah) => act('sahAtauKemaskiniSesiHQ', [T_(), id, st, sah], 'Sesi dikemaskini.');
   function hqBaharuPakej(id) {
@@ -1940,9 +1963,10 @@ body{background:#DDEEFF}
   }
   function renderTutorPages(d, page, q) {
     const S = d.stats, M = d.muridSaya.filter(m => !q || String(m.NamaPenuh).toLowerCase().includes(q));
-    const jad = tbl(['Hari','Masa','Murid','Subjek','Jenis'], d.jadualSaya.map(j => [esc(j.Hari), esc(j.MasaMula + ' - ' + j.MasaTamat), esc(nm(d.muridSaya,'IdMurid',j.IdMurid,'NamaPenuh')), esc(nm(d.subjekList,'IdSubjek',j.IdSubjek,'NamaSubjek')), esc(j.JenisKelas)]));
+    const jad = tbl(['Hari','Masa','Murid','Subjek','Jenis'], d.jadualSaya.filter(j => j.Status === 'Aktif').map(j => [esc(j.Hari), esc(j.MasaMula + ' - ' + j.MasaTamat), esc(nm(d.muridSaya,'IdMurid',j.IdMurid,'NamaPenuh')), esc(nm(d.subjekList,'IdSubjek',j.IdSubjek,'NamaSubjek')), esc(j.JenisKelas)]));
     if (page === 'my_students') return card('Murid Saya (' + M.length + ')', tbl(['Murid','Sekolah','Tahun','Subjek','Baki sesi'], M.map(m => { const e = d.daftarSaya.filter(x => x.IdMurid === m.IdMurid); return [esc(m.NamaPenuh), esc(m.NamaSekolah), esc(m.TahunTingkatan), esc(e.map(x => nm(d.subjekList,'IdSubjek',x.IdSubjek,'NamaSubjek')).join(', ')), e.reduce((a, x) => a + Number(x.BakiSesi || 0), 0)]; })));
-    if (page === 'my_schedule') return card('Jadual Mengajar', jad);
+    if (page === 'my_schedule') return card('Jadual Mengajar Saya', tbl(['Hari','Masa','Murid','Subjek','Jenis','Status',''], d.jadualSaya.map(j => [esc(j.Hari), esc(j.MasaMula + ' - ' + j.MasaTamat), esc(nm(d.muridSaya,'IdMurid',j.IdMurid,'NamaPenuh')), esc(nm(d.subjekList,'IdSubjek',j.IdSubjek,'NamaSubjek')), esc(j.JenisKelas), badge(j.Status), btnEdit('openEditJadual', j.IdJadual)])), '<button class="btn btn-primary btn-sm" onclick="openJadualModal()">+ Tambah jadual</button>') +
+      '<p class="text-xs text-muted">Jadual yang anda tambah atau ubah dimaklumkan kepada HQ dan dipaparkan kepada ibu bapa murid. Untuk berhenti mengajar sesuatu slot, Edit dan tukar Status kepada Tidak Aktif.</p>';
     if (page === 'my_sessions') return card('Rekod Sesi Mengajar', tbl(['Tarikh','Murid','Subjek','Status','Pengesahan HQ',''], d.sesiSaya.map(s => [esc(s.TarikhSesi), esc(nm(d.muridSaya,'IdMurid',s.IdMurid,'NamaPenuh')), esc(nm(d.subjekList,'IdSubjek',s.IdSubjek,'NamaSubjek')), badge(s.StatusSesi), badge(s.DisahkanHQ === 'Ya' ? 'Disahkan' : 'Menunggu'), s.IdPembayaranElaun ? '<span class="text-xs text-muted">Dikunci</span>' : btnEdit('openEditSesi', s.IdSesi)])), '<button class="btn btn-primary btn-sm" onclick="openRekodSesiModal()">Rekod sesi</button>');
     if (page === 'my_reports') return card('Laporan Bulanan', tbl(['Murid','Bulan','Topik','Status',''], d.laporanSaya.map(l => [esc(nm(d.muridSaya,'IdMurid',l.IdMurid,'NamaPenuh')), esc(NAMA_BULAN[l.Bulan] + ' ' + l.Tahun), esc(l.Topik), badge(l.StatusLaporan), `<button class="btn btn-outline btn-sm" onclick='viewLaporanModal(${J(l)})'>Lihat</button> ${l.StatusLaporan !== 'Diterbitkan' ? btnEdit('openEditLaporan', l.IdLaporan) : ''}`])), '<button class="btn btn-primary btn-sm" onclick="openLaporanModal()">Hantar laporan</button>');
     if (page === 'my_allowance') { const e = d.elaunBulanIni; return card('Elaun ' + NAMA_BULAN[d.bulan] + ' ' + d.tahun + ' - ' + rm(e.jumlahBersih) + ' (' + esc(e.statusBayaran) + ')', tbl(['Murid','Subjek','Sesi','Kadar','Elaun'], e.pecahan.map(p => [esc(p.namaMurid), esc(p.namaSubjek), p.sesiMengajar, rm(p.kadar), rm(p.elaun)])), '<button class="btn btn-primary btn-sm" onclick="cetakSlipElaun(STATE.data.elaunBulanIni)">Cetak Slip (A4)</button>') + card('Sejarah Bayaran Elaun', tbl(['Bulan','Sesi','Jumlah bersih','Status','Slip'], d.sejarahElaun.map(p => [esc(NAMA_BULAN[p.Bulan] + ' ' + p.Tahun), esc(p.JumlahSesi), rm(p.JumlahBersih), badge(p.StatusBayaran), butangSlip(p.IdBayarElaun)]))); }
@@ -2037,7 +2061,8 @@ body{background:#DDEEFF}
     formModal('Kemaskini Sesi', [['TarikhSesi','Tarikh sesi (DD/MM/YYYY)','text',s.TarikhSesi],['MasaMula','Masa mula','time',s.MasaMula],['MasaTamat','Masa tamat','time',s.MasaTamat],['Catatan','Catatan','text',s.Catatan]], 'kemaskiniSesi', { IdSesi: id });
   }
   function openEditJadual(id) {
-    const j = STATE.data.jadualList.find(x => x.IdJadual === id);
+    const j = (STATE.data.jadualList || STATE.data.jadualSaya || []).find(x => x.IdJadual === id);
+    if (!j) return;
     formModal('Kemaskini Jadual', [['Hari','Hari','select',j.Hari,HARI],['MasaMula','Masa mula','time',j.MasaMula],['MasaTamat','Masa tamat','time',j.MasaTamat],['TempohMinit','Tempoh (minit)','number',j.TempohMinit],['JenisKelas','Jenis kelas','select',j.JenisKelas,['Online','Bersemuka']],['Status','Status','select',j.Status,['Aktif','Tidak Aktif']]], 'saveJadual', { IdJadual: id, IdDaftar: j.IdDaftar, IdMurid: j.IdMurid, IdTutor: j.IdTutor, IdSubjek: j.IdSubjek });
   }
   // HQ tanda invois dibayar tanpa bukti daripada ibu bapa. Lampiran resit adalah pilihan.
@@ -2089,6 +2114,125 @@ body{background:#DDEEFF}
         if (dariBaru) paparResitDijana(STATE._resitBaru);
       } catch (x) { showToast('Ralat: ' + x); } finally { STATE.busy = false; showLoader(false); }
     };
+  }
+  // ---------- RESIT PERBELANJAAN (HQ) ----------
+  const itemResit = r => { try { return JSON.parse(r.ItemJson || '[]'); } catch (e) { return []; } };
+  function halamanResitBelanja(d, q) {
+    const L = (d.resitBelanjaList || []).filter(r => !q || [r.NoResit, r.DibayarKepada, r.Kategori, itemResit(r).map(x => x.perihal).join(' ')].join(' ').toLowerCase().includes(q));
+    const bulanIni = L.filter(r => { const b = String(r.TarikhBayar).split('/'); return Number(b[1]) === Number(d.bulan) && Number(b[2]) === Number(d.tahun); });
+    const jumlahBulan = bulanIni.reduce((a, r) => a + Number(r.JumlahKeseluruhan || 0), 0);
+    const rows = L.map(r => { const it = itemResit(r); return [
+      `<b>${esc(r.NoResit)}</b>`, esc(r.TarikhBayar), esc(r.DibayarKepada),
+      esc((it[0] ? it[0].perihal : '') + (it.length > 1 ? ' (+' + (it.length - 1) + ' lagi)' : '')), esc(r.Kategori), `<b>${rm(r.JumlahKeseluruhan)}</b>`,
+      `<div class="flex gap-2"><button class="btn btn-primary btn-sm" data-id="${esc(r.IdResit)}" onclick="cetakResitBelanja(this.dataset.id)">Cetak</button>${btnEdit('openResitBelanjaModal', r.IdResit)}<button class="btn btn-danger btn-sm" data-id="${esc(r.IdResit)}" onclick="padamResitBelanja(this.dataset.id)">Padam</button></div>`]; });
+    return `<div class="stats-grid mb-4">${stat('Bilangan resit', L.length)}${stat('Perbelanjaan ' + NAMA_BULAN[d.bulan] + ' ' + d.tahun, rm(jumlahBulan))}</div>` +
+      card('Resit Perbelanjaan', '<p class="text-xs text-muted mb-4">Rekod dalaman bagi pembelian atau perbelanjaan yang tiada resit daripada penjual. Cetak resit dan minta penerima wang menandatanganinya sebagai pengakuan terima bayaran.</p>' +
+        tbl(['No. Resit', 'Tarikh', 'Dibayar kepada', 'Perkara', 'Kategori', 'Jumlah', 'Tindakan'], rows), '<button class="btn btn-primary btn-sm" onclick="openResitBelanjaModal()">+ Buat Resit Baharu</button>');
+  }
+  function openResitBelanjaModal(id) {
+    const d = STATE.data, r = id ? (d.resitBelanjaList || []).find(x => x.IdResit === id) : null;
+    if (id && !r) return;
+    const v = r || {}, it = r ? itemResit(r) : [{ perihal: '', kuantiti: 1, harga: '' }];
+    const opsyen = (arr, pilih) => arr.map(k => `<option ${k === pilih ? 'selected' : ''}>${esc(k)}</option>`).join('');
+    const medan = (id2, label, nilai, attr) => `<div class="form-group"><label for="${id2}">${label}</label><input id="${id2}" class="input" value="${esc(nilai == null ? '' : nilai)}" ${attr || ''}></div>`;
+    openModal(r ? 'Edit Resit ' + esc(r.NoResit) : 'Buat Resit Perbelanjaan', `<form id="fResitBelanja">
+      <div class="form-grid">
+        ${medan('rb_NoResit', 'No. resit (kosongkan untuk dijana automatik)', v.NoResit, 'placeholder="NLC-RB-..." maxlength="40"')}
+        ${medan('rb_Tarikh', 'Tarikh bayar (DD/MM/YYYY)', v.TarikhBayar || todayStr(), 'required')}
+        ${medan('rb_Kepada', 'Dibayar kepada (nama penjual / pembekal)', v.DibayarKepada, 'required maxlength="120"')}
+        ${medan('rb_Tel', 'No. telefon penerima (pilihan)', v.NoTelPenerima, 'maxlength="20"')}
+        ${medan('rb_Alamat', 'Alamat penerima (pilihan)', v.AlamatPenerima, 'maxlength="250"')}
+        <div class="form-group"><label for="rb_Kategori">Kategori</label><select id="rb_Kategori" class="input">${opsyen(d.kategoriBelanja || ['Lain-lain'], v.Kategori || 'Bahan Mengajar')}</select></div>
+        <div class="form-group"><label for="rb_Kaedah">Kaedah bayaran</label><select id="rb_Kaedah" class="input">${opsyen(['Tunai','Pindahan bank','QR DuitNow','Kad debit / kredit','Cek','Lain-lain'], v.KaedahBayar || 'Tunai')}</select></div>
+        ${medan('rb_Rujukan', 'No. rujukan transaksi (pilihan)', v.NoRujukan, 'maxlength="60"')}
+      </div>
+      <div class="font-bold text-sm" style="margin:12px 0 6px">Perkara</div>
+      <div id="rbItem"></div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="tambahBarisResit()">+ Tambah perkara</button>
+      <div class="text-sm" style="text-align:right;margin:10px 0">Jumlah keseluruhan: <b id="rbJumlah">RM 0.00</b></div>
+      <div class="form-grid">
+        ${medan('rb_Catatan', 'Catatan (pilihan)', v.Catatan, 'maxlength="300"')}
+        ${medan('rb_Oleh', 'Disediakan oleh', v.DisediakanOleh || d.user.NamaPenuh, 'maxlength="100"')}
+      </div>
+      <button type="submit" class="btn btn-primary mt-3">${r ? 'Simpan perubahan' : 'Simpan resit'}</button></form>`);
+    it.forEach(x => tambahBarisResit(x));
+    G('fResitBelanja').oninput = kiraJumlahResit;
+    G('fResitBelanja').onsubmit = async e => {
+      e.preventDefault();
+      const Item = [...G('rbItem').querySelectorAll('.rb-baris')].map(b => ({ perihal: b.querySelector('.rb-p').value, kuantiti: Number(b.querySelector('.rb-k').value), harga: Number(b.querySelector('.rb-h').value) })).filter(x => x.perihal.trim());
+      if (!Item.length) return showToast('Sila isi sekurang-kurangnya satu perkara.');
+      if (STATE.busy) return;
+      STATE.busy = true; showLoader(true);
+      let rek;
+      try {
+        rek = await callServer('simpanResitBelanjaHQ', [T_(), { IdResit: r ? r.IdResit : '', NoResit: G('rb_NoResit').value, TarikhBayar: G('rb_Tarikh').value, DibayarKepada: G('rb_Kepada').value, NoTelPenerima: G('rb_Tel').value, AlamatPenerima: G('rb_Alamat').value, Kategori: G('rb_Kategori').value, KaedahBayar: G('rb_Kaedah').value, NoRujukan: G('rb_Rujukan').value, Catatan: G('rb_Catatan').value, DisediakanOleh: G('rb_Oleh').value, Item }]);
+      } catch (x) { showToast('Ralat: ' + x); return; } finally { STATE.busy = false; showLoader(false); }
+      closeModal(); showToast(r ? 'Resit dikemaskini.' : 'Resit disimpan.');
+      await reloadBootstrap(true);
+      openModal('Resit ' + esc(rek.NoResit), `<p class="text-sm mb-4">Resit <b>${esc(rek.NoResit)}</b> berjumlah <b>${rm(rek.JumlahKeseluruhan)}</b> telah disimpan.</p><button class="btn btn-primary" data-id="${esc(rek.IdResit)}" onclick="cetakResitBelanja(this.dataset.id)">Cetak / Simpan PDF</button>`);
+    };
+  }
+  function tambahBarisResit(x) {
+    const box = G('rbItem');
+    if (box.children.length >= 12) return showToast('Maksimum 12 perkara bagi satu resit.');
+    x = x || { perihal: '', kuantiti: 1, harga: '' };
+    box.insertAdjacentHTML('beforeend', `<div class="rb-baris" style="display:grid;grid-template-columns:1fr 80px 110px auto;gap:6px;margin-bottom:6px;align-items:center">
+      <input class="input rb-p" placeholder="Perihal (contoh: Kertas A4 2 rim)" maxlength="200" value="${esc(x.perihal)}" aria-label="Perihal">
+      <input class="input rb-k" type="number" min="0.01" step="0.01" value="${esc(x.kuantiti)}" aria-label="Kuantiti" title="Kuantiti">
+      <input class="input rb-h" type="number" min="0" step="0.01" placeholder="Harga (RM)" value="${esc(x.harga)}" aria-label="Harga seunit (RM)" title="Harga seunit (RM)">
+      <button type="button" class="btn btn-outline btn-sm" aria-label="Buang perkara" onclick="this.parentNode.remove(); kiraJumlahResit()">✕</button></div>`);
+    kiraJumlahResit();
+  }
+  function kiraJumlahResit() {
+    const j = [...G('rbItem').querySelectorAll('.rb-baris')].reduce((a, b) => a + (Number(b.querySelector('.rb-k').value) || 0) * (Number(b.querySelector('.rb-h').value) || 0), 0);
+    G('rbJumlah').textContent = rm(j);
+  }
+  function padamResitBelanja(id) {
+    const r = (STATE.data.resitBelanjaList || []).find(x => x.IdResit === id);
+    if (!r || !confirm('Padam resit ' + r.NoResit + ' (' + rm(r.JumlahKeseluruhan) + ', ' + r.DibayarKepada + ')?\n\nTindakan ini direkodkan dalam log audit dan tidak boleh dibatalkan.')) return;
+    act('padamResitBelanjaHQ', [T_(), id], 'Resit dipadam.');
+  }
+  function htmlResitBelanja(r) {
+    const it = itemResit(r), jumlah = Number(r.JumlahKeseluruhan || 0);
+    const cetak = new Date().toLocaleDateString('en-GB') + ', ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    const logo = G('loginScreen').querySelector('img').src;
+    const baris = (bm, en, nilai) => nilai ? `<tr><th>${bm}<small>${en}</small></th><td>${esc(nilai)}</td></tr>` : '';
+    return `<div class="resit">
+      <div class="r-jalur"></div>
+      <div class="r-isi">
+        <img class="r-logo" src="${logo}" alt="Logo Nurfa">
+        <h1>NURFA LEARNING CENTRE</h1>
+        <div class="r-sub">SISTEM PENGURUSAN TUISYEN</div>
+        <div class="r-garis"></div>
+        <h2>RESIT BAYARAN PERBELANJAAN</h2>
+        <div class="r-en">PAYMENT RECEIPT (EXPENSE)</div>
+        <div class="r-meta"><span><b>NO. RESIT:</b> ${esc(r.NoResit)}</span><span><b>TARIKH BAYAR:</b> ${esc(r.TarikhBayar)}</span><span><b>TARIKH CETAK:</b> ${esc(cetak)}</span></div>
+        <table class="r-murid">
+          <thead><tr><th colspan="2"><b>BUTIRAN PENERIMA BAYARAN</b> / PAYEE DETAILS</th></tr></thead>
+          <tbody>${baris('Dibayar Kepada', 'Paid To', r.DibayarKepada)}${baris('No. Telefon', 'Phone No.', r.NoTelPenerima)}${baris('Alamat', 'Address', r.AlamatPenerima)}${baris('Kategori', 'Category', r.Kategori)}${baris('Kaedah Pembayaran', 'Payment Method', r.KaedahBayar)}${baris('No. Rujukan', 'Reference No.', r.NoRujukan)}</tbody>
+        </table>
+        <table class="r-item">
+          <thead><tr><th>BIL.</th><th>PERIHAL<small>DESCRIPTION</small></th><th>KUANTITI<small>QTY</small></th><th>HARGA SEUNIT<small>UNIT PRICE (RM)</small></th><th>JUMLAH<small>AMOUNT (RM)</small></th></tr></thead>
+          <tbody>${it.map((x, k) => `<tr><td>${k + 1}.</td><td class="kiri">${esc(x.perihal)}</td><td>${esc(x.kuantiti)}</td><td>${Number(x.harga).toFixed(2)}</td><td>${Number(x.jumlah).toFixed(2)}</td></tr>`).join('')}</tbody>
+        </table>
+        <div class="r-jumlah">
+          <div class="r-atas"><div><b>JUMLAH KESELURUHAN</b><br>TOTAL AMOUNT:</div><strong>RM ${jumlah.toFixed(2)}</strong></div>
+          <div class="r-eja">Ringgit Malaysia: ${ejaRinggit(jumlah)}</div>
+        </div>
+        ${r.Catatan ? `<div style="text-align:left;margin-top:5mm;font-size:12.5px"><b>Catatan:</b> ${esc(r.Catatan)}</div>` : ''}
+        <div style="display:flex;justify-content:space-between;gap:12mm;margin-top:12mm;text-align:left;font-size:12.5px">
+          <div style="flex:1"><div style="border-top:1px solid #14233a;padding-top:2mm"><b>Disediakan / Dibayar oleh</b><br>${esc(r.DisediakanOleh)}<br>Nurfa Learning Centre</div></div>
+          <div style="flex:1"><div style="border-top:1px solid #14233a;padding-top:2mm"><b>Diterima oleh (penerima wang)</b><br>Nama: ${esc(r.DibayarKepada)}<br>Tarikh:</div></div>
+        </div>
+        <div class="r-kaki">Resit dalaman Nurfa Learning Centre bagi perbelanjaan yang tiada resit daripada penjual.<br>Nurfa Learning Centre – Sistem Pengurusan Tuisyen</div>
+      </div>
+      <div class="r-jalur"></div>
+    </div>`;
+  }
+  async function cetakResitBelanja(id) {
+    const r = (STATE.data.resitBelanjaList || []).find(x => x.IdResit === id);
+    if (!r) return showToast('Resit tidak ditemui. Sila muat semula.');
+    await cetakDokumen(htmlResitBelanja(r), 'Resit ' + r.NoResit);
   }
   // HQ lampirkan resit kemudian kepada bayaran yang belum ada lampiran
   function openLampirBuktiModal(id) {
@@ -2262,7 +2406,7 @@ body{background:#DDEEFF}
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function ico(id){
     const P={dash:'M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z',user:'M12 12a4 4 0 100-8 4 4 0 000 8zm-8 9a8 8 0 0116 0z',book:'M4 4h10a4 4 0 014 4v12H8a4 4 0 01-4-4z',cal:'M5 4h14v16H5zm0 5h14',money:'M3 6h18v12H3zm9 3a3 3 0 100 6 3 3 0 000-6z',doc:'M6 3h9l4 4v14H6zm3 9h7m-7 4h7',bell:'M6 17v-6a6 6 0 0112 0v6l2 2H4zm4 3h4',gear:'M12 8a4 4 0 100 8 4 4 0 000-8zm0-6v3m0 14v3M2 12h3m14 0h3',chat:'M4 5h16v11H9l-5 4z'};
-    const k=/dash/.test(id)?'dash':/fees|allowance|addon|salary/.test(id)?'money':/sched/.test(id)?'cal':/report|session/.test(id)?'doc':/subject|class/.test(id)?'book':/notif/.test(id)?'bell':/setting|password/.test(id)?'gear':/tutor|student|parent|profile|staff/.test(id)?'user':'chat';
+    const k=/dash/.test(id)?'dash':/fees|allowance|addon|salary/.test(id)?'money':/sched/.test(id)?'cal':/report|session|receipt/.test(id)?'doc':/subject|class/.test(id)?'book':/notif/.test(id)?'bell':/setting|password/.test(id)?'gear':/tutor|student|parent|profile|staff/.test(id)?'user':'chat';
     return '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+P[k]+'"/></svg>';
   }
   // Wallpaper 3D mengikut logo: syiling logo 3D, rangkaian bintang, isyarat wifi/sembang/kelas dalam talian
