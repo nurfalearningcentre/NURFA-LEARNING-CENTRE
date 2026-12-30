@@ -1090,35 +1090,11 @@ body{background:#DDEEFF}
     }
 
     if (page === 'schedules') {
-      return `
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">Jadual Kelas Mingguan (${d.jadualList.length})</div>
-            <button class="btn btn-primary" onclick="openJadualModal()">+ Tambah Jadual Kelas</button>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Hari</th><th>Masa</th><th>Murid</th><th>Subjek</th><th>Tutor</th><th>Jenis</th><th>Status</th><th>Tindakan</th></tr></thead>
-              <tbody>
-                ${d.jadualList.map(j => {
-                  const st = d.muridList.find(m => m.IdMurid === j.IdMurid);
-                  const sb = d.subjekList.find(s => s.IdSubjek === j.IdSubjek);
-                  const tt = d.tutorList.find(t => t.IdTutor === j.IdTutor);
-                  return `<tr>
-                    <td class="font-bold">${esc(j.Hari)}</td>
-                    <td>${esc(j.MasaMula)} - ${esc(j.MasaTamat)}</td>
-                    <td class="font-bold">${esc(st ? st.NamaPenuh : j.IdMurid)}</td>
-                    <td>${esc(nm(d.subjekList,'IdSubjek',j.IdSubjek,'NamaSubjek'))}</td>
-                    <td>${esc(tt ? tt.NamaPenuh : (j.IdTutor || TIADA_TUTOR))}</td>
-                    <td><span class="badge badge-info">${esc(j.JenisKelas)}</span></td>
-                    <td><span class="badge badge-success">${esc(j.Status)}</span></td>
-                    <td>${btnEdit('openEditJadual', j.IdJadual)}</td>
-                  </tr>`;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>`;
+      const L = d.jadualList.filter(j => !q || [nm(d.muridList,'IdMurid',j.IdMurid,'NamaPenuh'), nm(d.subjekList,'IdSubjek',j.IdSubjek,'NamaSubjek'), namaTutor(d.tutorList, j.IdTutor), j.Hari].join(' ').toLowerCase().includes(q));
+      return kadJadualBerasingan('Jadual Kelas Mingguan', L, d.subjekList, ['Hari','Masa','Murid','Subjek','Tutor','Jenis','Status','Tindakan'], j => [
+        `<b>${esc(j.Hari)}</b>`, esc(j.MasaMula + ' - ' + j.MasaTamat), `<b>${esc(nm(d.muridList,'IdMurid',j.IdMurid,'NamaPenuh'))}</b>`, esc(nm(d.subjekList,'IdSubjek',j.IdSubjek,'NamaSubjek')),
+        esc(namaTutor(d.tutorList, j.IdTutor)), `<span class="badge badge-info">${esc(j.JenisKelas)}</span>`, badge(j.Status), btnEdit('openEditJadual', j.IdJadual)],
+        '<button class="btn btn-primary" onclick="openJadualModal()">+ Tambah Jadual Kelas</button>');
     }
 
     if (page === 'sessions') {
@@ -1456,6 +1432,17 @@ body{background:#DDEEFF}
   const badge = s => `<span class="badge ${/Disahkan|Diterbitkan|Telah|Diluluskan|Selesai|Aktif/.test(s) ? 'badge-success' : /Tolak|Batal|Pembetulan|Tertunggak/.test(s) ? 'badge-danger' : 'badge-warning'}">${esc(s)}</span>`;
   const nm = (arr, k, id, f) => { const x = (arr || []).find(o => String(o[k]) === String(id)); if (!x) return id;
     return f === 'NamaSubjek' && x.Kategori && arr.filter(o => o.NamaSubjek === x.NamaSubjek).length > 1 ? x[f] + ' (' + x.Kategori + ')' : x[f]; };
+  // Individu / Berkumpulan. Jadual lama tanpa nilai: ikut kategori subjek (contoh "UPKK Berkumpulan").
+  const bentukSubjek = (subjekList, idSubjek) => { const s = (subjekList || []).find(x => x.IdSubjek === idSubjek); return s && /berkumpulan/i.test(s.Kategori + ' ' + s.NamaSubjek) ? 'Berkumpulan' : 'Individu'; };
+  const bentukJadual = (j, subjekList) => j.BentukKelas === 'Individu' || j.BentukKelas === 'Berkumpulan' ? j.BentukKelas : bentukSubjek(subjekList, j.IdSubjek);
+  const susunJadual = L => L.slice().sort((a, b) => (HARI.indexOf(a.Hari) - HARI.indexOf(b.Hari)) || String(a.MasaMula).localeCompare(String(b.MasaMula)));
+  // Dua kad: Kelas Individu dan Kelas Berkumpulan. baris(j) memulangkan sel jadual.
+  function kadJadualBerasingan(tajuk, L, subjekList, kepala, baris, butang) {
+    const bah = b => susunJadual(L.filter(j => bentukJadual(j, subjekList) === b));
+    const ind = bah('Individu'), kum = bah('Berkumpulan');
+    return card(tajuk + ' · Kelas Individu (' + ind.length + ')', tbl(kepala, ind.map(baris)), butang) +
+      card(tajuk + ' · Kelas Berkumpulan (' + kum.length + ')', tbl(kepala, kum.map(baris)));
+  }
   const SEL = (arr, v, l) => arr.map(x => [x[v], typeof l === 'function' ? l(x) : x[l]]);
   const TIADA_TUTOR = 'TUTOR BELUM TERSEDIA';
   const SEL_TUTOR = list => [['', TIADA_TUTOR]].concat(SEL(list, 'IdTutor', 'NamaPenuh'));
@@ -1668,7 +1655,9 @@ body{background:#DDEEFF}
     const d = STATE.data, M = d.muridList || d.muridSaya || [];
     const L = (d.daftarList || d.daftarSaya || []).filter(x => x.Status === 'Aktif' && x.IdTutor);
     if (!L.length) return showToast(d.role === 'Tutor' ? 'Tiada murid ditugaskan kepada anda lagi. Sila hubungi HQ.' : 'Tiada pendaftaran aktif yang mempunyai tutor.');
-    formModal('Tambah Jadual Kelas', [['IdDaftar','Murid dan subjek','select',L[0].IdDaftar,SEL(L,'IdDaftar',x => nm(M,'IdMurid',x.IdMurid,'NamaPenuh') + ' - ' + nm(d.subjekList,'IdSubjek',x.IdSubjek,'NamaSubjek'))],['Hari','Hari','select','Isnin',HARI],['MasaMula','Masa mula','time','16:00'],['MasaTamat','Masa tamat','time','17:00'],['JenisKelas','Jenis kelas','select','Online',['Online','Bersemuka']]], 'saveJadual', x => { const e = L.find(o => o.IdDaftar === x.IdDaftar) || {}; return { IdMurid: e.IdMurid, IdTutor: e.IdTutor, IdSubjek: e.IdSubjek, Status: 'Aktif' }; });
+    formModal('Tambah Jadual Kelas', [['IdDaftar','Murid dan subjek','select',L[0].IdDaftar,SEL(L,'IdDaftar',x => nm(M,'IdMurid',x.IdMurid,'NamaPenuh') + ' - ' + nm(d.subjekList,'IdSubjek',x.IdSubjek,'NamaSubjek'))],['Hari','Hari','select','Isnin',HARI],['MasaMula','Masa mula','time','16:00'],['MasaTamat','Masa tamat','time','17:00'],['JenisKelas','Jenis kelas','select','Online',['Online','Bersemuka']],['BentukKelas','Bentuk kelas','select',bentukSubjek(d.subjekList, L[0].IdSubjek),['Individu','Berkumpulan']]], 'saveJadual', x => { const e = L.find(o => o.IdDaftar === x.IdDaftar) || {}; return { IdMurid: e.IdMurid, IdTutor: e.IdTutor, IdSubjek: e.IdSubjek, Status: 'Aktif' }; });
+    // tukar murid/subjek -> cadangkan bentuk kelas mengikut subjek
+    G('f_IdDaftar').addEventListener('change', () => { const e = L.find(o => o.IdDaftar === G('f_IdDaftar').value); if (e) G('f_BentukKelas').value = bentukSubjek(d.subjekList, e.IdSubjek); });
   }
   // Pilihan dibina daripada pendaftaran aktif yang mempunyai tutor; jadual (jika ada) hanya mengisi masa.
   // Sebelum ini borang bergantung pada jadual sahaja: tutor tanpa jadual mendapat senarai kosong dan ralat "tidak ditugaskan".
@@ -1966,7 +1955,7 @@ body{background:#DDEEFF}
     const S = d.stats, M = d.muridSaya.filter(m => !q || String(m.NamaPenuh).toLowerCase().includes(q));
     const jad = tbl(['Hari','Masa','Murid','Subjek','Jenis'], d.jadualSaya.filter(j => j.Status === 'Aktif').map(j => [esc(j.Hari), esc(j.MasaMula + ' - ' + j.MasaTamat), esc(nm(d.muridSaya,'IdMurid',j.IdMurid,'NamaPenuh')), esc(nm(d.subjekList,'IdSubjek',j.IdSubjek,'NamaSubjek')), esc(j.JenisKelas)]));
     if (page === 'my_students') return card('Murid Saya (' + M.length + ')', tbl(['Murid','Sekolah','Tahun','Subjek','Baki sesi'], M.map(m => { const e = d.daftarSaya.filter(x => x.IdMurid === m.IdMurid); return [esc(m.NamaPenuh), esc(m.NamaSekolah), esc(m.TahunTingkatan), esc(e.map(x => nm(d.subjekList,'IdSubjek',x.IdSubjek,'NamaSubjek')).join(', ')), e.reduce((a, x) => a + Number(x.BakiSesi || 0), 0)]; })));
-    if (page === 'my_schedule') return card('Jadual Mengajar Saya', tbl(['Hari','Masa','Murid','Subjek','Jenis','Status',''], d.jadualSaya.map(j => [esc(j.Hari), esc(j.MasaMula + ' - ' + j.MasaTamat), esc(nm(d.muridSaya,'IdMurid',j.IdMurid,'NamaPenuh')), esc(nm(d.subjekList,'IdSubjek',j.IdSubjek,'NamaSubjek')), esc(j.JenisKelas), badge(j.Status), btnEdit('openEditJadual', j.IdJadual)])), '<button class="btn btn-primary btn-sm" onclick="openJadualModal()">+ Tambah jadual</button>') +
+    if (page === 'my_schedule') return kadJadualBerasingan('Jadual Mengajar Saya', d.jadualSaya, d.subjekList, ['Hari','Masa','Murid','Subjek','Jenis','Status',''], j => [esc(j.Hari), esc(j.MasaMula + ' - ' + j.MasaTamat), esc(nm(d.muridSaya,'IdMurid',j.IdMurid,'NamaPenuh')), esc(nm(d.subjekList,'IdSubjek',j.IdSubjek,'NamaSubjek')), esc(j.JenisKelas), badge(j.Status), btnEdit('openEditJadual', j.IdJadual)], '<button class="btn btn-primary btn-sm" onclick="openJadualModal()">+ Tambah jadual</button>') +
       '<p class="text-xs text-muted">Jadual yang anda tambah atau ubah dimaklumkan kepada HQ dan dipaparkan kepada ibu bapa murid. Untuk berhenti mengajar sesuatu slot, Edit dan tukar Status kepada Tidak Aktif.</p>';
     if (page === 'my_sessions') return card('Rekod Sesi Mengajar', tbl(['Tarikh','Murid','Subjek','Status','Pengesahan HQ',''], d.sesiSaya.map(s => [esc(s.TarikhSesi), esc(nm(d.muridSaya,'IdMurid',s.IdMurid,'NamaPenuh')), esc(nm(d.subjekList,'IdSubjek',s.IdSubjek,'NamaSubjek')), badge(s.StatusSesi), badge(s.DisahkanHQ === 'Ya' ? 'Disahkan' : 'Menunggu'), s.IdPembayaranElaun ? '<span class="text-xs text-muted">Dikunci</span>' : btnEdit('openEditSesi', s.IdSesi)])), '<button class="btn btn-primary btn-sm" onclick="openRekodSesiModal()">Rekod sesi</button>');
     if (page === 'my_reports') return card('Laporan Bulanan', tbl(['Murid','Bulan','Topik','Status',''], d.laporanSaya.map(l => [esc(nm(d.muridSaya,'IdMurid',l.IdMurid,'NamaPenuh')), esc(NAMA_BULAN[l.Bulan] + ' ' + l.Tahun), esc(l.Topik), badge(l.StatusLaporan), `<button class="btn btn-outline btn-sm" onclick='viewLaporanModal(${J(l)})'>Lihat</button> ${l.StatusLaporan !== 'Diterbitkan' ? btnEdit('openEditLaporan', l.IdLaporan) : ''}`])), '<button class="btn btn-primary btn-sm" onclick="openLaporanModal()">Hantar laporan</button>');
@@ -2055,7 +2044,7 @@ body{background:#DDEEFF}
   // ---------- Edit rekod ----------
   function openEditDaftar(id) {
     const d = STATE.data, e = d.daftarList.find(x => x.IdDaftar === id);
-    formModal('Kemaskini Pendaftaran Subjek', [['IdSubjek','Subjek','subjek',e.IdSubjek,{kunci:'IdSubjek'}],['IdPakej','Pakej','select',e.IdPakej,[['','Tiada pakej']].concat(SEL(d.pakejList,'IdPakej','NamaPakej'))],['IdTutor','Tutor','select',e.IdTutor || '',SEL_TUTOR(d.tutorList)],['HargaBulanan','Yuran bulanan (RM)','number',e.HargaBulanan],['KadarElaunSesi','Elaun sesi (RM)','number',e.KadarElaunSesi],['JumlahSesiPakej','Jumlah sesi pakej','number',e.JumlahSesiPakej],['Status','Status','select',e.Status,['Aktif','Tidak Aktif']]], 'kemaskiniDaftar', { IdDaftar: id });
+    formModal('Kemaskini Pendaftaran Subjek', [['IdSubjek','Subjek','subjek',e.IdSubjek,{kunci:'IdSubjek'}],['IdPakej','Pakej','select',e.IdPakej,[['','Tiada pakej']].concat(SEL(d.pakejList,'IdPakej','NamaPakej'))],['IdTutor','Tutor','select',e.IdTutor || '',SEL_TUTOR(d.tutorList)],['HargaBulanan','Yuran bulanan (RM)','number',e.HargaBulanan],['KadarElaunSesi','Elaun sesi (RM)','number',e.KadarElaunSesi],['JumlahSesiPakej','Jumlah sesi pakej','number',e.JumlahSesiPakej],['TarikhMula','Tarikh mula (DD/MM/YYYY)','text',e.TarikhMula || ''],['Status','Status','select',e.Status,['Aktif','Tidak Aktif']]], 'kemaskiniDaftar', { IdDaftar: id });
   }
   function openEditSesi(id) {
     const d = STATE.data, s = (d.sesiList || d.sesiSaya).find(x => x.IdSesi === id);
@@ -2064,7 +2053,7 @@ body{background:#DDEEFF}
   function openEditJadual(id) {
     const j = (STATE.data.jadualList || STATE.data.jadualSaya || []).find(x => x.IdJadual === id);
     if (!j) return;
-    formModal('Kemaskini Jadual', [['Hari','Hari','select',j.Hari,HARI],['MasaMula','Masa mula','time',j.MasaMula],['MasaTamat','Masa tamat','time',j.MasaTamat],['TempohMinit','Tempoh (minit)','number',j.TempohMinit],['JenisKelas','Jenis kelas','select',j.JenisKelas,['Online','Bersemuka']],['Status','Status','select',j.Status,['Aktif','Tidak Aktif']]], 'saveJadual', { IdJadual: id, IdDaftar: j.IdDaftar, IdMurid: j.IdMurid, IdTutor: j.IdTutor, IdSubjek: j.IdSubjek });
+    formModal('Kemaskini Jadual', [['Hari','Hari','select',j.Hari,HARI],['MasaMula','Masa mula','time',j.MasaMula],['MasaTamat','Masa tamat','time',j.MasaTamat],['TempohMinit','Tempoh (minit)','number',j.TempohMinit],['JenisKelas','Jenis kelas','select',j.JenisKelas,['Online','Bersemuka']],['BentukKelas','Bentuk kelas','select',bentukJadual(j, STATE.data.subjekList),['Individu','Berkumpulan']],['Status','Status','select',j.Status,['Aktif','Tidak Aktif']]], 'saveJadual', { IdJadual: id, IdDaftar: j.IdDaftar, IdMurid: j.IdMurid, IdTutor: j.IdTutor, IdSubjek: j.IdSubjek });
   }
   // HQ tanda invois dibayar tanpa bukti daripada ibu bapa. Lampiran resit adalah pilihan.
   function openBayarManualModal(id) {
