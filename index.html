@@ -484,7 +484,7 @@ body{background:#DDEEFF}
     <header class="topbar">
       <div class="flex items-center gap-2">
         <button class="btn btn-outline btn-sm" onclick="toggleSidebar()">Menu</button>
-        <input id="globalSearch" class="input" style="max-width:260px; padding:7px 12px" placeholder="Cari nama murid, tutor, subjek..." oninput="renderCurrentPage()" />
+        <input id="globalSearch" class="input" style="max-width:260px; padding:7px 12px" type="search" placeholder="Cari murid, ibu bapa, tutor..." aria-label="Cari nama murid, ibu bapa atau tutor" oninput="renderCurrentPage()" />
       </div>
 
       <div class="flex items-center gap-3" style="flex-wrap:wrap">
@@ -575,6 +575,64 @@ body{background:#DDEEFF}
           ${bodyHtml}
         </div>
       </div>`;
+    setTimeout(() => pasangCarianSelect(document.getElementById('modalContainer')), 0); // selepas formModal menetapkan nilai
+  }
+
+  // ---------- CARIAN TAIP ----------
+  const normal_ = t => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const padan_ = (teks, q) => { const t = normal_(teks); return normal_(q).split(' ').every(w => t.includes(w)); };
+  // Nama ibu bapa / penjaga bagi setiap murid, supaya murid boleh dicari menggunakan nama ibu bapa
+  function indeksPenjaga() {
+    const d = STATE.data || {}, P = d.ibuBapaList || [];
+    return (d.muridList || d.muridSaya || d.anakSaya || []).filter(m => m.NamaPenuh).map(m => ({
+      nama: normal_(m.NamaPenuh),
+      penjaga: [((P.find(x => x.IdIbuBapa === m.IdIbuBapa) || {}).NamaPenuh), m.NamaPenjaga, m.NamaBapa, m.NamaIbu].filter(Boolean).join(' ')
+    }));
+  }
+  const kataKunci_ = (teks, idx) => { const t = normal_(teks); return t + ' ' + idx.filter(m => t.includes(m.nama)).map(m => normal_(m.penjaga)).join(' '); };
+
+  // Senarai pilihan yang panjang (murid, ibu bapa, tutor, pendaftaran...) mendapat ruang "Taip untuk cari" di atasnya
+  function pasangCarianSelect(root) {
+    if (!root) return;
+    const idx = indeksPenjaga();
+    root.querySelectorAll('select').forEach(sel => {
+      if (sel.dataset.cari || sel.options.length < 8 || /^rb_|^sy/.test(sel.id)) return;
+      sel.dataset.cari = '1';
+      const semua = [...sel.options].map(o => ({ v: o.value, t: o.text, k: kataKunci_(o.text, idx) }));
+      const inp = document.createElement('input');
+      inp.type = 'search'; inp.className = 'input'; inp.style.marginBottom = '6px';
+      inp.placeholder = '🔍 Taip nama murid / ibu bapa / tutor untuk cari';
+      inp.setAttribute('aria-label', 'Cari dalam senarai');
+      sel.parentNode.insertBefore(inp, sel);
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); }); // jangan hantar borang
+      inp.oninput = () => {
+        const q = inp.value, kini = sel.value;
+        const L = semua.filter(o => !q.trim() || padan_(o.k, q));
+        sel.innerHTML = '';
+        L.forEach(o => sel.add(new Option(o.t, o.v)));
+        if (!L.length) sel.add(new Option('Tiada padanan untuk "' + q + '"', ''));
+        sel.value = L.some(o => o.v === kini) ? kini : (L[0] ? L[0].v : '');
+        if (sel.value !== kini) sel.dispatchEvent(new Event('change'));
+        sel.style.outline = q.trim() ? '2px solid var(--yellow, #f5b301)' : '';
+      };
+    });
+  }
+
+  // Kotak carian atas: tapis baris setiap jadual pada halaman semasa (semua peranan)
+  function tapisJadualHalaman(container, q) {
+    const kotak = document.getElementById('notaCarian');
+    if (kotak) kotak.remove();
+    if (!q.trim()) return;
+    const idx = indeksPenjaga();
+    let ada = 0, jumlah = 0;
+    container.querySelectorAll('table tbody tr').forEach(tr => {
+      if (tr.querySelector('td[colspan]')) return;
+      jumlah++;
+      const ok = padan_(kataKunci_(tr.textContent, idx), q);
+      tr.style.display = ok ? '' : 'none';
+      if (ok) ada++;
+    });
+    container.insertAdjacentHTML('afterbegin', `<div id="notaCarian" class="card mb-4" style="padding:10px 16px"><span class="text-sm">Carian <b>"${esc(q)}"</b>: ${ada} rekod sepadan${jumlah ? ' daripada ' + jumlah : ''}. Carian merangkumi nama murid, nama ibu bapa / penjaga dan nama tutor.</span> <button class="btn btn-outline btn-sm" onclick="G('globalSearch').value=''; renderCurrentPage()">Kosongkan carian</button></div>`);
   }
 
   // Jambatan API (google.script.run atau fetch JSON untuk GitHub Pages)
@@ -812,14 +870,15 @@ body{background:#DDEEFF}
     } else if (d.role === 'Staf') {
       container.innerHTML = halamanStafSendiri(d);
     } else if (d.role === 'HQ' && STATE.page === 'staff') {
-      container.innerHTML = halamanStaf(d, q);
+      container.innerHTML = halamanStaf(d, '');
     } else if (d.role === 'HQ') {
-      container.innerHTML = renderHQPages(d, STATE.page, q);
+      container.innerHTML = renderHQPages(d, STATE.page, '');
     } else if (d.role === 'Tutor') {
-      container.innerHTML = renderTutorPages(d, STATE.page, q);
+      container.innerHTML = renderTutorPages(d, STATE.page, '');
     } else {
-      container.innerHTML = renderParentPages(d, STATE.page, q);
+      container.innerHTML = renderParentPages(d, STATE.page, '');
     }
+    tapisJadualHalaman(container, q);
   }
 
   // =========================================================================
@@ -1570,13 +1629,34 @@ body{background:#DDEEFF}
       const butang = g.tel
         ? `<a class="btn btn-success btn-sm" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="${esc('https://wa.me/' + g.tel + '?text=' + encodeURIComponent(mesejPeringatan(d, g)))}" data-id="${esc(g.id)}" onclick="rekodPeringatan(this.dataset.id)">WhatsApp</a>`
         : '<span class="text-xs text-muted">No. telefon tidak sah</span>';
-      const butangStatus = `<button class="btn btn-primary btn-sm" style="margin-top:6px" data-id="${esc(g.id)}" onclick="openStatusYuranModal(this.dataset.id)">Kemaskini Status</button>`;
+      const butangStatus = `<button class="btn btn-primary btn-sm" style="margin-top:6px" data-id="${esc(g.id)}" onclick="openStatusYuranModal(this.dataset.id)">Kemaskini Status</button>` +
+        `<button class="btn btn-danger btn-sm" style="margin-top:6px" data-id="${esc(g.id)}" onclick="padamKumpulanTertunggak(this.dataset.id)">Padam</button>`;
       return [`<b>${esc(g.nama)}</b><div class="text-xs text-muted">${g.tel ? '+' + g.tel : ''}</div>`,
         g.item.map(x => `<div class="text-xs">${esc(nm(d.muridList, 'IdMurid', x.inv.IdMurid, 'NamaPenuh'))}, ${esc(NAMA_BULAN[x.inv.Bulan])} ${esc(x.inv.Tahun)}: ${rm(x.baki)} ${x.inv.StatusYuran === 'Tertunggak' ? '<span class="badge badge-danger">Tertunggak</span>' : ''}</div>`).join(''),
         `<b>${rm(g.jumlah)}</b>`, esc((g.ibu && g.ibu.PeringatanAkhir) || 'Belum pernah'), `<div class="flex" style="flex-direction:column;align-items:flex-start">${butang}${butangStatus}</div>`];
     });
     return card(`Peringatan Yuran Tertunggak: ${L.length} ibu bapa, ${rm(jumlah)}`,
       '<p class="text-xs text-muted mb-4">Semua bulan. Tekan WhatsApp, semak mesej, kemudian tekan hantar.</p>' + tbl(['Ibu Bapa', 'Butiran', 'Jumlah', 'Peringatan Terakhir', ''], rows));
+  }
+  // Padam semua invois tertunggak dalam satu baris peringatan (satu ibu bapa). Profil ibu bapa & murid TIDAK dipadam.
+  // Invois yang sudah ada bayaran ditolak oleh pelayan supaya resit rasmi tidak hilang.
+  async function padamKumpulanTertunggak(id) {
+    const d = STATE.data, g = senaraiTertunggak(d).find(x => x.id === id);
+    if (!g || STATE.busy) return;
+    const senarai = g.item.map(x => '• ' + x.inv.NoInvois + ' · ' + nm(d.muridList, 'IdMurid', x.inv.IdMurid, 'NamaPenuh') + ' · ' + NAMA_BULAN[x.inv.Bulan] + ' ' + x.inv.Tahun + ' · ' + rm(x.baki)).join('\n');
+    if (!confirm('Padam SEMUA ' + g.item.length + ' invois tertunggak bagi ' + g.nama + ' (' + rm(g.jumlah) + ')?\n\n' + senarai +
+      '\n\nProfil ibu bapa dan murid tidak dipadam. Invois yang sudah ada rekod bayaran tidak akan dipadam.\nTindakan ini direkodkan dalam log audit dan tidak boleh dibatalkan.')) return;
+    STATE.busy = true; showLoader(true);
+    let ok = 0; const ralat = [];
+    try {
+      for (const x of g.item) {
+        try { await callServer('padamRekod', [T_(), 'Invois', x.inv.IdInvois]); ok++; }
+        catch (e) { ralat.push(x.inv.NoInvois + ': ' + String(e).replace(/^Error:\s*/, '')); }
+      }
+    } finally { STATE.busy = false; showLoader(false); }
+    await reloadBootstrap(true);
+    if (ralat.length) openModal('Padam Invois', `<p class="text-sm mb-4">${ok} invois dipadam. ${ralat.length} tidak dipadam:</p><ul class="text-sm">${ralat.map(r => '<li>' + esc(r) + '</li>').join('')}</ul>`);
+    else showToast(ok + ' invois dipadam.');
   }
   // Kemaskini status setiap invois ibu bapa ini: Dibayar (resit pilihan) / Belum Bayar / Tertunggak
   function openStatusYuranModal(id) {
