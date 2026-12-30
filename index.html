@@ -334,6 +334,7 @@
     .resit .r-cop { width: 23mm; height: 23mm; flex: none; align-self: flex-end; margin-top: 7mm; }
     .resit .r-kaki { margin-top: auto; border-top: 1px solid #b9c2cf; padding-top: 4mm; font-size: 11.5px; }
 
+[hidden]{display:none!important} /* atribut hidden mesti menang ke atas gaya .form-group dll. */
 .pw-wrap{position:relative}.pw-wrap .input{padding-right:44px}
 .pw-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;background:none;color:var(--text-muted);cursor:pointer;display:grid;place-items:center;border-radius:9px}
 .pw-eye:hover{color:var(--primary-blue);background:var(--soft-blue)}.pw-eye svg{width:20px;height:20px}
@@ -2116,6 +2117,16 @@ body{background:#DDEEFF}
     };
   }
   // ---------- RESIT PERBELANJAAN (HQ) ----------
+  // Pilihan nama resit [tajuk BM, subtajuk BI]. Admin boleh ubah atau taip sendiri selepas memilih.
+  const TAJUK_RESIT = [
+    ['RESIT BAYARAN PERBELANJAAN', 'PAYMENT RECEIPT (EXPENSE)'],
+    ['RESIT BAYARAN', 'PAYMENT RECEIPT'],
+    ['RESIT PEMBELIAN', 'PURCHASE RECEIPT'],
+    ['BAUCAR BAYARAN', 'PAYMENT VOUCHER'],
+    ['RESIT PENGAKUAN TERIMA WANG', 'ACKNOWLEDGEMENT OF RECEIPT'],
+    ['RESIT TUNAI', 'CASH RECEIPT']
+  ];
+  const tajukResit = r => r.TajukResit ? [r.TajukResit, r.SubTajukResit || ''] : TAJUK_RESIT[0]; // resit lama: tajuk lalai
   const itemResit = r => { try { return JSON.parse(r.ItemJson || '[]'); } catch (e) { return []; } };
   function halamanResitBelanja(d, q) {
     const L = (d.resitBelanjaList || []).filter(r => !q || [r.NoResit, r.DibayarKepada, r.Kategori, itemResit(r).map(x => x.perihal).join(' ')].join(' ').toLowerCase().includes(q));
@@ -2133,16 +2144,26 @@ body{background:#DDEEFF}
     const d = STATE.data, r = id ? (d.resitBelanjaList || []).find(x => x.IdResit === id) : null;
     if (id && !r) return;
     const v = r || {}, it = r ? itemResit(r) : [{ perihal: '', kuantiti: 1, harga: '' }];
+    // Kategori yang tiada dalam senarai = kategori "Lain-lain" yang ditaip sendiri
+    const senaraiKat = d.kategoriBelanja || ['Lain-lain'];
+    const katLain = v.Kategori && senaraiKat.indexOf(v.Kategori) === -1 ? v.Kategori : '';
+    const katPilih = katLain ? 'Lain-lain' : (v.Kategori || 'Bahan Mengajar');
     const opsyen = (arr, pilih) => arr.map(k => `<option ${k === pilih ? 'selected' : ''}>${esc(k)}</option>`).join('');
     const medan = (id2, label, nilai, attr) => `<div class="form-group"><label for="${id2}">${label}</label><input id="${id2}" class="input" value="${esc(nilai == null ? '' : nilai)}" ${attr || ''}></div>`;
+    const tj = r ? tajukResit(r) : TAJUK_RESIT[0];
+    const tjIdx = TAJUK_RESIT.findIndex(t => t[0] === tj[0] && t[1] === tj[1]);
     openModal(r ? 'Edit Resit ' + esc(r.NoResit) : 'Buat Resit Perbelanjaan', `<form id="fResitBelanja">
       <div class="form-grid">
+        <div class="form-group" style="grid-column:1/-1"><label for="rb_TajukPilih">Nama resit</label><select id="rb_TajukPilih" class="input" onchange="pilihTajukResit()">${TAJUK_RESIT.map((t, k) => `<option value="${k}" ${k === tjIdx ? 'selected' : ''}>${esc(t[0])}</option>`).join('')}<option value="sendiri" ${tjIdx === -1 ? 'selected' : ''}>— Tulis sendiri —</option></select><span class="text-xs text-muted">Pilih nama resit, kemudian ubah tajuk di bawah jika perlu.</span></div>
+        ${medan('rb_Tajuk', 'Tajuk resit (dicetak pada resit)', tj[0], 'required maxlength="60" oninput="G(\'rb_TajukPilih\').value=\'sendiri\'"')}
+        ${medan('rb_SubTajuk', 'Subtajuk / Bahasa Inggeris (pilihan)', tj[1], 'maxlength="60" oninput="G(\'rb_TajukPilih\').value=\'sendiri\'"')}
         ${medan('rb_NoResit', 'No. resit (kosongkan untuk dijana automatik)', v.NoResit, 'placeholder="NLC-RB-..." maxlength="40"')}
         ${medan('rb_Tarikh', 'Tarikh bayar (DD/MM/YYYY)', v.TarikhBayar || todayStr(), 'required')}
         ${medan('rb_Kepada', 'Dibayar kepada (nama penjual / pembekal)', v.DibayarKepada, 'required maxlength="120"')}
         ${medan('rb_Tel', 'No. telefon penerima (pilihan)', v.NoTelPenerima, 'maxlength="20"')}
         ${medan('rb_Alamat', 'Alamat penerima (pilihan)', v.AlamatPenerima, 'maxlength="250"')}
-        <div class="form-group"><label for="rb_Kategori">Kategori</label><select id="rb_Kategori" class="input">${opsyen(d.kategoriBelanja || ['Lain-lain'], v.Kategori || 'Bahan Mengajar')}</select></div>
+        <div class="form-group"><label for="rb_Kategori">Kategori</label><select id="rb_Kategori" class="input" onchange="togolKategoriLain()">${opsyen(senaraiKat, katPilih)}</select></div>
+        <div class="form-group" id="rbKatLainBox" ${katPilih === 'Lain-lain' ? '' : 'hidden'}><label for="rb_KategoriLain">Nyatakan kategori lain-lain</label><input id="rb_KategoriLain" class="input" maxlength="60" placeholder="Contoh: Sewa dewan, Hadiah murid" value="${esc(katLain)}"></div>
         <div class="form-group"><label for="rb_Kaedah">Kaedah bayaran</label><select id="rb_Kaedah" class="input">${opsyen(['Tunai','Pindahan bank','QR DuitNow','Kad debit / kredit','Cek','Lain-lain'], v.KaedahBayar || 'Tunai')}</select></div>
         ${medan('rb_Rujukan', 'No. rujukan transaksi (pilihan)', v.NoRujukan, 'maxlength="60"')}
       </div>
@@ -2161,16 +2182,29 @@ body{background:#DDEEFF}
       e.preventDefault();
       const Item = [...G('rbItem').querySelectorAll('.rb-baris')].map(b => ({ perihal: b.querySelector('.rb-p').value, kuantiti: Number(b.querySelector('.rb-k').value), harga: Number(b.querySelector('.rb-h').value) })).filter(x => x.perihal.trim());
       if (!Item.length) return showToast('Sila isi sekurang-kurangnya satu perkara.');
+      if (!G('rb_Tajuk').value.trim()) { G('rb_Tajuk').focus(); return showToast('Sila isi tajuk resit.'); }
+      if (G('rb_Kategori').value === 'Lain-lain' && !G('rb_KategoriLain').value.trim()) { G('rb_KategoriLain').focus(); return showToast('Sila nyatakan kategori lain-lain.'); }
       if (STATE.busy) return;
       STATE.busy = true; showLoader(true);
       let rek;
       try {
-        rek = await callServer('simpanResitBelanjaHQ', [T_(), { IdResit: r ? r.IdResit : '', NoResit: G('rb_NoResit').value, TarikhBayar: G('rb_Tarikh').value, DibayarKepada: G('rb_Kepada').value, NoTelPenerima: G('rb_Tel').value, AlamatPenerima: G('rb_Alamat').value, Kategori: G('rb_Kategori').value, KaedahBayar: G('rb_Kaedah').value, NoRujukan: G('rb_Rujukan').value, Catatan: G('rb_Catatan').value, DisediakanOleh: G('rb_Oleh').value, Item }]);
+        rek = await callServer('simpanResitBelanjaHQ', [T_(), { IdResit: r ? r.IdResit : '', NoResit: G('rb_NoResit').value, TarikhBayar: G('rb_Tarikh').value, DibayarKepada: G('rb_Kepada').value, NoTelPenerima: G('rb_Tel').value, AlamatPenerima: G('rb_Alamat').value, Kategori: G('rb_Kategori').value, KategoriLain: G('rb_Kategori').value === 'Lain-lain' ? G('rb_KategoriLain').value : '', KaedahBayar: G('rb_Kaedah').value, NoRujukan: G('rb_Rujukan').value, Catatan: G('rb_Catatan').value, DisediakanOleh: G('rb_Oleh').value, TajukResit: G('rb_Tajuk').value, SubTajukResit: G('rb_SubTajuk').value, Item }]);
       } catch (x) { showToast('Ralat: ' + x); return; } finally { STATE.busy = false; showLoader(false); }
       closeModal(); showToast(r ? 'Resit dikemaskini.' : 'Resit disimpan.');
       await reloadBootstrap(true);
       openModal('Resit ' + esc(rek.NoResit), `<p class="text-sm mb-4">Resit <b>${esc(rek.NoResit)}</b> berjumlah <b>${rm(rek.JumlahKeseluruhan)}</b> telah disimpan.</p><button class="btn btn-primary" data-id="${esc(rek.IdResit)}" onclick="cetakResitBelanja(this.dataset.id)">Cetak / Simpan PDF</button>`);
     };
+  }
+  function pilihTajukResit() {
+    const v = G('rb_TajukPilih').value;
+    if (v === 'sendiri') { G('rb_Tajuk').focus(); G('rb_Tajuk').select(); return; }
+    const t = TAJUK_RESIT[Number(v)];
+    G('rb_Tajuk').value = t[0]; G('rb_SubTajuk').value = t[1];
+  }
+  function togolKategoriLain() {
+    const lain = G('rb_Kategori').value === 'Lain-lain';
+    G('rbKatLainBox').hidden = !lain;
+    if (lain) G('rb_KategoriLain').focus();
   }
   function tambahBarisResit(x) {
     const box = G('rbItem');
@@ -2204,8 +2238,8 @@ body{background:#DDEEFF}
         <h1>NURFA LEARNING CENTRE</h1>
         <div class="r-sub">SISTEM PENGURUSAN TUISYEN</div>
         <div class="r-garis"></div>
-        <h2>RESIT BAYARAN PERBELANJAAN</h2>
-        <div class="r-en">PAYMENT RECEIPT (EXPENSE)</div>
+        <h2>${esc(tajukResit(r)[0])}</h2>
+        ${tajukResit(r)[1] ? `<div class="r-en">${esc(tajukResit(r)[1])}</div>` : ''}
         <div class="r-meta"><span><b>NO. RESIT:</b> ${esc(r.NoResit)}</span><span><b>TARIKH BAYAR:</b> ${esc(r.TarikhBayar)}</span><span><b>TARIKH CETAK:</b> ${esc(cetak)}</span></div>
         <table class="r-murid">
           <thead><tr><th colspan="2"><b>BUTIRAN PENERIMA BAYARAN</b> / PAYEE DETAILS</th></tr></thead>
@@ -2232,7 +2266,7 @@ body{background:#DDEEFF}
   async function cetakResitBelanja(id) {
     const r = (STATE.data.resitBelanjaList || []).find(x => x.IdResit === id);
     if (!r) return showToast('Resit tidak ditemui. Sila muat semula.');
-    await cetakDokumen(htmlResitBelanja(r), 'Resit ' + r.NoResit);
+    await cetakDokumen(htmlResitBelanja(r), tajukResit(r)[0] + ' ' + r.NoResit);
   }
   // HQ lampirkan resit kemudian kepada bayaran yang belum ada lampiran
   function openLampirBuktiModal(id) {
