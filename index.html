@@ -375,6 +375,11 @@ body{background:#DDEEFF}
 .card-title::before{content:"";display:inline-block;width:4px;height:14px;border-radius:2px;background:#F5B82E;margin-right:8px;vertical-align:-2px}
 @keyframes flo{to{translate:0 -20px}}@keyframes spn{to{transform:rotateX(360deg) rotateY(360deg)}}
 @media (prefers-reduced-motion:reduce){.scene *{animation:none!important}}
+body.di-app .scene *{animation-play-state:paused!important}
+body.di-app .card,body.di-app .topbar{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(255,255,255,.97)}
+body.di-app .modal-backdrop{backdrop-filter:none;-webkit-backdrop-filter:none}
+body.di-app .scene .cn{filter:none}
+#pageContent{contain:layout style}
 .login-wrapper,.app-shell{position:relative;z-index:1}.login-wrapper{background:none!important}
 .login-hero{color:var(--dark-navy)}.login-hero h1{font-size:34px;font-weight:800;margin-top:22px;line-height:1.2;color:var(--primary-blue)}
 .login-hero p{margin-top:12px;max-width:520px;line-height:1.65;font-size:15px;color:#2d4b73}
@@ -485,7 +490,7 @@ body{background:#DDEEFF}
     <header class="topbar">
       <div class="flex items-center gap-2">
         <button class="btn btn-outline btn-sm" onclick="toggleSidebar()">Menu</button>
-        <input id="globalSearch" class="input" style="max-width:260px; padding:7px 12px" type="search" placeholder="Cari murid, ibu bapa, tutor..." aria-label="Cari nama murid, ibu bapa atau tutor" oninput="renderCurrentPage()" />
+        <input id="globalSearch" class="input" style="max-width:260px; padding:7px 12px" type="search" placeholder="Cari murid, ibu bapa, tutor..." aria-label="Cari nama murid, ibu bapa atau tutor" oninput="cariHalaman()" />
       </div>
 
       <div class="flex items-center gap-3" style="flex-wrap:wrap">
@@ -625,10 +630,17 @@ body{background:#DDEEFF}
   }
 
   // Kotak carian atas: tapis baris setiap jadual pada halaman semasa (semua peranan)
+  function cariHalaman() {
+    clearTimeout(window._tCari);
+    window._tCari = setTimeout(() => {
+      if (STATE.page === 'our_team' || STATE.page === 'notifications') return renderCurrentPage();
+      tapisJadualHalaman(G('pageContent'), (G('globalSearch').value || '').toLowerCase());
+    }, 200);
+  }
   function tapisJadualHalaman(container, q) {
     const kotak = document.getElementById('notaCarian');
     if (kotak) kotak.remove();
-    if (!q.trim()) return;
+    if (!q.trim()) { container.querySelectorAll('table tbody tr').forEach(tr => { tr.style.display = ''; }); return; }
     const idx = indeksPenjaga();
     let ada = 0, jumlah = 0;
     container.querySelectorAll('table tbody tr').forEach(tr => {
@@ -651,13 +663,27 @@ body{background:#DDEEFF}
     jejak(1);
     return hantarPermintaan(fn, args).finally(() => jejak(-1));
   }
-  function hantarPermintaan(fn, args) {
+  // Simpan dan terus terima data terkini (jimat satu perjalanan ke pelayan)
+  async function callServerMuat(fn, args) {
+    jejak(1);
+    try {
+      const muat = [STATE.token, G('filterBulan').value, G('filterTahun').value];
+      const r = await hantarPermintaan(fn, args, muat);
+      if (r && typeof r === 'object' && 'boot' in r && 'data' in r) {
+        if (r.boot) terapkanData(r.boot); else await reloadBootstrap(true);
+        return r.data;
+      }
+      await reloadBootstrap(true); // pelayan versi lama
+      return r;
+    } finally { jejak(-1); }
+  }
+  function hantarPermintaan(fn, args, muat) {
     return new Promise((resolve, reject) => {
       if (typeof google !== 'undefined' && google.script && google.script.run) {
-        google.script.run
+        const r = google.script.run
           .withSuccessHandler(resolve)
-          .withFailureHandler(err => reject(err.message || err))
-          .apiCall(fn, args);
+          .withFailureHandler(err => reject(err.message || err));
+        if (muat) r.apiCallMuat(fn, args, muat); else r.apiCall(fn, args);
       } else if (GAS_URL && GAS_URL.startsWith('http')) {
         const had = new AbortController();
         setTimeout(() => had.abort(), 90000);
@@ -665,7 +691,7 @@ body{background:#DDEEFF}
           signal: had.signal,
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ fn, args })
+          body: JSON.stringify(muat ? { fn, args, muat } : { fn, args })
         })
           .then(r => r.json())
           .then(res => res.ok ? resolve(res.data) : reject(res.error))
@@ -684,6 +710,11 @@ body{background:#DDEEFF}
     document.getElementById('filterBulan').value = String(now.getMonth() + 1);
     document.getElementById('filterTahun').value = String(now.getFullYear());
 
+    if (STATE.token) {
+      try { const c = JSON.parse(localStorage.getItem('NURFA_DATA') || 'null'); if (c && c.token === STATE.token && c.data) terapkanData(c.data, true); } catch (e) {}
+      reloadBootstrap(true);
+      return; // sudah log masuk: halaman log masuk dan testimoni tidak perlu dimuat
+    }
     try {
       const pub = await callServer('getPublicReviews', []);
       if (pub && pub.websiteUrl) document.getElementById('publicWebLink').href = pub.websiteUrl;
@@ -696,10 +727,6 @@ body{background:#DDEEFF}
           </div>`).join('');
       }
     } catch (e) {}
-
-    if (STATE.token) {
-      await reloadBootstrap(true);
-    }
   });
 
   async function handleLogin(e) {
@@ -724,6 +751,8 @@ body{background:#DDEEFF}
   async function doLogout() {
     try { await callServer('logout', [STATE.token]); } catch (e) {}
     localStorage.removeItem('NURFA_TOKEN');
+    localStorage.removeItem('NURFA_DATA');
+    document.body.classList.remove('di-app');
     STATE.token = '';
     STATE.data = null;
     STATE.kumpulan = '';
@@ -733,22 +762,28 @@ body{background:#DDEEFF}
     document.getElementById('loginScreen').classList.remove('hidden');
   }
 
+  // Paparkan data. dariSimpanan = data terakhir dalam telefon (dipaparkan serta-merta semasa dibuka)
+  function terapkanData(data, dariSimpanan) {
+    STATE.data = data;
+    STATE.updatedAt = new Date().toLocaleTimeString('ms-MY');
+    G('filterBulan').value = String(data.bulan);
+    G('filterTahun').value = String(data.tahun);
+    G('loginScreen').classList.add('hidden');
+    G('appScreen').classList.remove('hidden');
+    document.body.classList.add('di-app');
+    const y = window.scrollY;
+    setupNavigationByRole();
+    renderCurrentPage(); // tetingkap borang yang terbuka tidak terjejas
+    if (dariSimpanan !== true) window.scrollTo(0, y);
+    if (!dariSimpanan) try { localStorage.setItem('NURFA_DATA', JSON.stringify({ token: STATE.token, data: data })); } catch (e) { try { localStorage.removeItem('NURFA_DATA'); } catch (x) {} }
+  }
   async function reloadBootstrap(silent = false) {
     if (!silent) showLoader(true);
     try {
       const b = document.getElementById('filterBulan').value;
       const t = document.getElementById('filterTahun').value;
       const data = await callServer('getBootstrapData', [STATE.token, b, t]);
-      STATE.data = data;
-      STATE.updatedAt = new Date().toLocaleTimeString('ms-MY');
-      document.getElementById('filterBulan').value = String(data.bulan);
-      document.getElementById('filterTahun').value = String(data.tahun);
-
-      document.getElementById('loginScreen').classList.add('hidden');
-      document.getElementById('appScreen').classList.remove('hidden');
-
-      setupNavigationByRole();
-      renderCurrentPage();
+      terapkanData(data);
       return true;
     } catch (err) {
       if (/Sesi/.test(String(err))) { showToast(String(err)); doLogout(); }
@@ -1500,7 +1535,7 @@ body{background:#DDEEFF}
     if (STATE.busy) return;
     STATE.busy = true;
     showLoader(true);
-    try { await callServer(fn, args); closeModal(); showToast(msg || 'Berjaya disimpan.'); await reloadBootstrap(true); }
+    try { await callServerMuat(fn, args); closeModal(); showToast(msg || 'Berjaya disimpan.'); }
     catch (x) { showToast('Ralat: ' + x); } finally { STATE.busy = false; showLoader(false); }
   }
   const TK = STATE.token;
