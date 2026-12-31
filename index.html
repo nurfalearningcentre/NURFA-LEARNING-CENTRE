@@ -1274,7 +1274,7 @@ body{background:#DDEEFF}
         <div class="card mb-4">
           <div class="card-header">
             <div class="card-title">Pengurusan Invois Yuran (${NAMA_BULAN[d.bulan]} ${d.tahun})</div>
-            <button class="btn btn-primary" onclick="openJanaInvoisModal()">Jana Invois Bulanan Semua Murid</button>
+            <div class="flex gap-2" style="flex-wrap:wrap"><button class="btn btn-danger" onclick="bersihInvoisBerganda()">Padam Invois Berganda</button><button class="btn btn-primary" onclick="openJanaInvoisModal()">Jana / Jana Semula Invois</button></div>
           </div>
           <div class="table-wrap">
             <table>
@@ -1754,7 +1754,7 @@ body{background:#DDEEFF}
   }
   function openSubjekModal(s) {
     s = s || {};
-    formModal(s.IdSubjek ? 'Kemaskini Subjek' : 'Tambah Subjek', [['NamaSubjek','Nama subjek','text',s.NamaSubjek],['Kategori','Subjek umum','select',s.Kategori||STATE.kumpulan||KUMPULAN[0],[...new Set(KUMPULAN.concat(STATE.data.subjekList.map(x => x.Kategori)))]],['Peringkat','Peringkat','select',s.Peringkat||'Sekolah Rendah',['Sekolah Rendah','Sekolah Menengah','Semua Peringkat']],['KadarYuran','Kadar yuran (RM)','number',s.KadarYuran],['KadarElaun','Kadar elaun (RM)','number',s.KadarElaun],['TempohMinit','Tempoh (minit)','number',s.TempohMinit||60],['SesiPakejDefault','Sesi pakej lalai','number',s.SesiPakejDefault||8],['Status','Status','select',s.Status||'Aktif',['Aktif','Tidak Aktif']]], 'saveSubjek', s.IdSubjek ? { IdSubjek: s.IdSubjek } : {});
+    formModal(s.IdSubjek ? 'Kemaskini Subjek' : 'Tambah Subjek', [['NamaSubjek','Nama subjek','text',s.NamaSubjek],['Kategori','Subjek umum','select',s.Kategori||STATE.kumpulan||KUMPULAN[0],[...new Set(KUMPULAN.concat(STATE.data.subjekList.map(x => x.Kategori)))]],['Peringkat','Peringkat','select',s.Peringkat||'Sekolah Rendah',['Sekolah Rendah','Sekolah Menengah','Semua Peringkat']],['KadarYuran','Kadar yuran (RM) — pendaftaran murid yang mengikut kadar lama turut dikemaskini','number',s.KadarYuran],['KadarElaun','Kadar elaun (RM)','number',s.KadarElaun],['TempohMinit','Tempoh (minit)','number',s.TempohMinit||60],['SesiPakejDefault','Sesi pakej lalai','number',s.SesiPakejDefault||8],['Status','Status','select',s.Status||'Aktif',['Aktif','Tidak Aktif']]], 'saveSubjek', s.IdSubjek ? { IdSubjek: s.IdSubjek } : {});
   }
   function removeSubjek(id) { if (confirm('Padam subjek ini?')) act('deleteSubjek', [T_(), id], 'Subjek dipadam.'); }
   function openPakejModal(p) {
@@ -1820,9 +1820,64 @@ body{background:#DDEEFF}
     const R = [['Topik','Topik'],['TarikhKelas','Tarikh kelas'],['TahapPenguasaan','Tahap penguasaan'],['Prestasi','Prestasi'],['Kekuatan','Kekuatan'],['Kelemahan','Kelemahan'],['Cadangan','Cadangan'],['KerjaRumah','Kerja rumah'],['UlasanTutor','Ulasan tutor'],['StatusLaporan','Status'],['CatatanHQ','Catatan HQ']];
     openModal('Laporan Mengajar', `<div class="legal-body">${R.map(r => `<h4>${r[1]}</h4><p>${esc(l[r[0]] || '-')}</p>`).join('')}</div>`);
   }
+  // Jana atau jana semula invois bulan dipilih. Selamat ditekan berulang kali: tidak mewujudkan invois berganda.
   function openJanaInvoisModal() {
-    const d = STATE.data;
-    formModal('Jana Invois ' + NAMA_BULAN[d.bulan] + ' ' + d.tahun, [['Caj','Caj tambahan (RM)','number',0],['Diskaun','Diskaun (RM)','number',0],['TarikhAkhir','Tarikh akhir bayaran (DD/MM/YYYY)','text','']], x => ({ api: 'janaInvoisBulananHQ', args: [T_(), d.bulan, d.tahun, x.Caj, x.Diskaun, x.TarikhAkhir] }));
+    const d = STATE.data, ada = (d.invoisList || []).filter(i => Number(i.Bulan) === Number(d.bulan) && Number(i.Tahun) === Number(d.tahun)).length;
+    openModal('Jana / Jana Semula Invois ' + NAMA_BULAN[d.bulan] + ' ' + d.tahun, `<form id="fJanaInvois">
+      <div class="text-xs mb-4" style="background:var(--soft-blue);padding:10px 12px;border-radius:10px">
+        ${ada ? `<b>${ada} invois bulan ini sudah wujud.</b> Menekan Jana akan:` : 'Menekan Jana akan:'}
+        <ul style="margin:6px 0 0 18px">
+          <li>menjana invois bagi murid aktif yang belum ada invois bulan ini;</li>
+          <li>mengira semula invois yang <b>belum dibayar</b> mengikut yuran terkini dalam pendaftaran murid (selepas anda mengedit harga / subjek);</li>
+          <li>membuang invois berganda bulan ini yang tiada bayaran.</li>
+        </ul>
+        Invois yang telah dibayar atau sedang disemak tidak diubah. Invois tidak akan menjadi berganda walaupun ditekan berulang kali.</div>
+      <div class="form-grid">
+        <div class="form-group"><label for="ji_Caj">Caj tambahan (RM)</label><input id="ji_Caj" class="input" type="number" min="0" step="0.01" placeholder="Kosong = kekalkan"></div>
+        <div class="form-group"><label for="ji_Disk">Diskaun (RM)</label><input id="ji_Disk" class="input" type="number" min="0" step="0.01" placeholder="Kosong = kekalkan"></div>
+        <div class="form-group"><label for="ji_Tarikh">Tarikh akhir bayaran (DD/MM/YYYY)</label><input id="ji_Tarikh" class="input" placeholder="Kosong = 10hb / kekalkan"></div>
+      </div>
+      <label class="text-sm" style="display:flex;gap:8px;align-items:flex-start;margin-top:8px"><input type="checkbox" id="ji_Manual"> <span>Kira semula juga invois yang telah diedit secara manual (butang Edit pada invois). Jika tidak ditanda, suntingan manual anda dikekalkan.</span></label>
+      <p class="text-xs text-muted">Caj tambahan dan diskaun yang diisi akan dikenakan kepada semua invois yang dijana atau dikira semula. Biarkan kosong untuk mengekalkan nilai sedia ada setiap invois.</p>
+      <button type="submit" class="btn btn-primary mt-3">Jana sekarang</button></form>`);
+    G('fJanaInvois').onsubmit = async e => {
+      e.preventDefault();
+      if (STATE.busy) return;
+      STATE.busy = true; showLoader(true);
+      let r;
+      try { r = await callServer('janaInvoisBulananHQ', [T_(), d.bulan, d.tahun, G('ji_Caj').value, G('ji_Disk').value, G('ji_Tarikh').value.trim(), G('ji_Manual').checked]); }
+      catch (x) { showToast('Ralat: ' + x); return; } finally { STATE.busy = false; showLoader(false); }
+      closeModal();
+      await reloadBootstrap(true);
+      const baris = [['Invois baharu dijana', r.bilJana], ['Invois dikira semula (harga terkini)', r.bilKemaskini], ['Tiada perubahan', r.bilSama], ['Tidak diubah: telah dibayar / sedang disemak', r.bilDibayar], ['Tidak diubah: diedit manual', r.bilManual], ['Invois berganda dibuang', r.bilGandaDibuang]];
+      openModal('Keputusan Jana Invois ' + NAMA_BULAN[d.bulan] + ' ' + d.tahun, tbl(['Perkara', 'Bilangan'], baris.map(x => [esc(x[0]), '<b>' + x[1] + '</b>'])) +
+        (r.dilangkau && r.dilangkau.length ? '<p class="text-sm font-bold mt-3">Perlu semakan:</p><ul class="text-xs">' + r.dilangkau.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : ''));
+    };
+  }
+  // Cari & padam invois berganda bagi SEMUA bulan sekaligus (pratonton dahulu)
+  async function bersihInvoisBerganda() {
+    if (STATE.busy) return;
+    STATE.busy = true; showLoader(true);
+    let r;
+    try { r = await callServer('bersihInvoisBergandaHQ', [T_(), false]); }
+    catch (x) { showToast('Ralat: ' + x); return; } finally { STATE.busy = false; showLoader(false); }
+    const L = r.senarai || [];
+    if (!L.length) return openModal('Invois Berganda', '<p class="text-sm">Tiada invois berganda ditemui. Setiap murid hanya mempunyai satu invois bagi setiap bulan.</p>');
+    const boleh = L.filter(x => !x.AdaBayaran), semak = L.filter(x => x.AdaBayaran);
+    openModal('Invois Berganda Ditemui (' + L.length + ')', `<p class="text-sm mb-4">Invois berikut ialah salinan kedua (atau lebih) bagi murid dan bulan yang sama. Satu invois bagi setiap murid dan bulan dikekalkan.</p>` +
+      tbl(['No. invois', 'Murid', 'Bulan', 'Jumlah', 'Disimpan', 'Tindakan'], L.map(x => [esc(x.NoInvois), esc(x.Murid), esc(NAMA_BULAN[x.Bulan] + ' ' + x.Tahun), rm(x.Jumlah), esc(x.DisimpanNo),
+        x.AdaBayaran ? '<span class="badge badge-warning">Ada bayaran: semak manual</span>' : '<span class="badge badge-danger">Akan dipadam</span>'])) +
+      (semak.length ? '<p class="text-xs text-muted mt-3">Invois berganda yang sudah ada rekod bayaran tidak dipadam supaya resit tidak hilang. Padam rekod bayarannya dahulu jika ia memang salah.</p>' : '') +
+      (boleh.length ? `<button class="btn btn-danger mt-3" onclick="sahBersihInvois(${boleh.length})">Padam ${boleh.length} invois berganda sekarang</button>` : ''));
+  }
+  async function sahBersihInvois(n) {
+    if (!confirm('Padam ' + n + ' invois berganda sekaligus?\n\nSatu invois bagi setiap murid dan bulan dikekalkan. Tindakan ini direkodkan dalam log audit dan tidak boleh dibatalkan.') || STATE.busy) return;
+    STATE.busy = true; showLoader(true);
+    let r;
+    try { r = await callServer('bersihInvoisBergandaHQ', [T_(), true]); }
+    catch (x) { showToast('Ralat: ' + x); return; } finally { STATE.busy = false; showLoader(false); }
+    closeModal(); await reloadBootstrap(true);
+    showToast(r.dipadam + ' invois berganda dipadam.' + (r.perluSemak.length ? ' ' + r.perluSemak.length + ' perlu disemak manual.' : ''));
   }
   function hqSahBayaran(id, t) {
     if (t === 'Lulus') {
