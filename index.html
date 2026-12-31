@@ -334,7 +334,8 @@
     .resit .r-cop { width: 23mm; height: 23mm; flex: none; align-self: flex-end; margin-top: 7mm; }
     .resit .r-kaki { margin-top: auto; border-top: 1px solid #b9c2cf; padding-top: 4mm; font-size: 11.5px; }
 
-[hidden]{display:none!important} /* atribut hidden mesti menang ke atas gaya .form-group dll. */
+[hidden]{display:none!important}
+@media (max-width:600px){.rb-baris{grid-template-columns:1fr 1fr auto!important}.rb-baris .rb-p{grid-column:1/-1}} /* perkara resit: perihal sebaris penuh di telefon */ /* atribut hidden mesti menang ke atas gaya .form-group dll. */
 .pw-wrap{position:relative}.pw-wrap .input{padding-right:44px}
 .pw-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;background:none;color:var(--text-muted);cursor:pointer;display:grid;place-items:center;border-radius:9px}
 .pw-eye:hover{color:var(--primary-blue);background:var(--soft-blue)}.pw-eye svg{width:20px;height:20px}
@@ -2242,21 +2243,26 @@ body{background:#DDEEFF}
     ['RESIT PEMBELIAN', 'PURCHASE RECEIPT'],
     ['BAUCAR BAYARAN', 'PAYMENT VOUCHER'],
     ['RESIT PENGAKUAN TERIMA WANG', 'ACKNOWLEDGEMENT OF RECEIPT'],
-    ['RESIT TUNAI', 'CASH RECEIPT']
+    ['RESIT TUNAI', 'CASH RECEIPT'],
+    ['RESIT BAYARAN YURAN MURID', 'STUDENT FEE PAYMENT RECEIPT'] // indeks YURAN_IDX: wang MASUK daripada ibu bapa
   ];
+  const YURAN_IDX = 6;
+  const resitYuran = r => r && r.JenisResit === 'Yuran';
   const tajukResit = r => r.TajukResit ? [r.TajukResit, r.SubTajukResit || ''] : TAJUK_RESIT[0]; // resit lama: tajuk lalai
   const itemResit = r => { try { return JSON.parse(r.ItemJson || '[]'); } catch (e) { return []; } };
   function halamanResitBelanja(d, q) {
     const L = (d.resitBelanjaList || []).filter(r => !q || [r.NoResit, r.DibayarKepada, r.Kategori, itemResit(r).map(x => x.perihal).join(' ')].join(' ').toLowerCase().includes(q));
     const bulanIni = L.filter(r => { const b = String(r.TarikhBayar).split('/'); return Number(b[1]) === Number(d.bulan) && Number(b[2]) === Number(d.tahun); });
-    const jumlahBulan = bulanIni.reduce((a, r) => a + Number(r.JumlahKeseluruhan || 0), 0);
+    const jumlahBulan = bulanIni.filter(r => !resitYuran(r)).reduce((a, r) => a + Number(r.JumlahKeseluruhan || 0), 0);
+    const yuranBulan = bulanIni.filter(resitYuran).reduce((a, r) => a + Number(r.JumlahKeseluruhan || 0), 0);
     const rows = L.map(r => { const it = itemResit(r); return [
-      `<b>${esc(r.NoResit)}</b>`, esc(r.TarikhBayar), esc(r.DibayarKepada),
+      `<b>${esc(r.NoResit)}</b><div>${resitYuran(r) ? '<span class="badge badge-success">Yuran (masuk)</span>' : '<span class="badge badge-info">Perbelanjaan</span>'}</div>`, esc(r.TarikhBayar),
+      resitYuran(r) ? `${esc(r.DibayarKepada)}<div class="text-xs text-muted">${esc(r.NamaMurid ? 'Murid: ' + r.NamaMurid : '')}${r.DiterimaOleh ? ' · Diterima oleh ' + esc(r.DiterimaOleh) : ''}</div>` : esc(r.DibayarKepada),
       esc((it[0] ? it[0].perihal : '') + (it.length > 1 ? ' (+' + (it.length - 1) + ' lagi)' : '')), esc(r.Kategori), `<b>${rm(r.JumlahKeseluruhan)}</b>`,
       `<div class="flex gap-2"><button class="btn btn-primary btn-sm" data-id="${esc(r.IdResit)}" onclick="cetakResitBelanja(this.dataset.id)">Cetak</button>${btnEdit('openResitBelanjaModal', r.IdResit)}<button class="btn btn-danger btn-sm" data-id="${esc(r.IdResit)}" onclick="padamResitBelanja(this.dataset.id)">Padam</button></div>`]; });
-    return `<div class="stats-grid mb-4">${stat('Bilangan resit', L.length)}${stat('Perbelanjaan ' + NAMA_BULAN[d.bulan] + ' ' + d.tahun, rm(jumlahBulan))}</div>` +
-      card('Resit Perbelanjaan', '<p class="text-xs text-muted mb-4">Rekod dalaman bagi pembelian atau perbelanjaan yang tiada resit daripada penjual. Cetak resit dan minta penerima wang menandatanganinya sebagai pengakuan terima bayaran.</p>' +
-        tbl(['No. Resit', 'Tarikh', 'Dibayar kepada', 'Perkara', 'Kategori', 'Jumlah', 'Tindakan'], rows), '<button class="btn btn-primary btn-sm" onclick="openResitBelanjaModal()">+ Buat Resit Baharu</button>');
+    return `<div class="stats-grid mb-4">${stat('Bilangan resit', L.length)}${stat('Perbelanjaan ' + NAMA_BULAN[d.bulan] + ' ' + d.tahun, rm(jumlahBulan))}${stat('Yuran diterima (resit manual) ' + NAMA_BULAN[d.bulan], rm(yuranBulan))}</div>` +
+      card('Resit Perbelanjaan & Resit Manual', '<p class="text-xs text-muted mb-4">Rekod dalaman bagi pembelian atau perbelanjaan yang tiada resit daripada penjual, dan resit manual bagi yuran yang dibayar lewat oleh ibu bapa (pilih nama resit "RESIT BAYARAN YURAN MURID"). Cetak resit dan minta pihak berkenaan menandatanganinya.</p>' +
+        tbl(['No. Resit', 'Tarikh', 'Dibayar kepada / Diterima daripada', 'Perkara', 'Kategori', 'Jumlah', 'Tindakan'], rows), '<button class="btn btn-primary btn-sm" onclick="openResitBelanjaModal()">+ Buat Resit Baharu</button>');
   }
   function openResitBelanjaModal(id) {
     const d = STATE.data, r = id ? (d.resitBelanjaList || []).find(x => x.IdResit === id) : null;
@@ -2270,18 +2276,23 @@ body{background:#DDEEFF}
     const medan = (id2, label, nilai, attr) => `<div class="form-group"><label for="${id2}">${label}</label><input id="${id2}" class="input" value="${esc(nilai == null ? '' : nilai)}" ${attr || ''}></div>`;
     const tj = r ? tajukResit(r) : TAJUK_RESIT[0];
     const tjIdx = TAJUK_RESIT.findIndex(t => t[0] === tj[0] && t[1] === tj[1]);
+    const yuran = r ? resitYuran(r) : false;
     openModal(r ? 'Edit Resit ' + esc(r.NoResit) : 'Buat Resit Perbelanjaan', `<form id="fResitBelanja">
       <div class="form-grid">
         <div class="form-group" style="grid-column:1/-1"><label for="rb_TajukPilih">Nama resit</label><select id="rb_TajukPilih" class="input" onchange="pilihTajukResit()">${TAJUK_RESIT.map((t, k) => `<option value="${k}" ${k === tjIdx ? 'selected' : ''}>${esc(t[0])}</option>`).join('')}<option value="sendiri" ${tjIdx === -1 ? 'selected' : ''}>— Tulis sendiri —</option></select><span class="text-xs text-muted">Pilih nama resit, kemudian ubah tajuk di bawah jika perlu.</span></div>
         ${medan('rb_Tajuk', 'Tajuk resit (dicetak pada resit)', tj[0], 'required maxlength="60" oninput="G(\'rb_TajukPilih\').value=\'sendiri\'"')}
         ${medan('rb_SubTajuk', 'Subtajuk / Bahasa Inggeris (pilihan)', tj[1], 'maxlength="60" oninput="G(\'rb_TajukPilih\').value=\'sendiri\'"')}
-        ${medan('rb_NoResit', 'No. resit (kosongkan untuk dijana automatik)', v.NoResit, 'placeholder="NLC-RB-..." maxlength="40"')}
+        <input type="hidden" id="rb_Jenis" value="${yuran ? 'Yuran' : 'Perbelanjaan'}">
+        <div id="rbNotaYuran" class="text-xs" style="grid-column:1/-1;background:var(--soft-blue);padding:8px 12px;border-radius:10px" ${yuran ? '' : 'hidden'}>Resit manual bagi yuran yang dibayar ibu bapa (contoh: bayar lewat atau tunai). Resit ini <b>tidak</b> mengemaskini status invois dalam sistem. Jika invois murid ada dalam sistem, gunakan juga butang "Tanda Dibayar" di Yuran &amp; Pengesahan.</div>
+        ${medan('rb_NoResit', 'No. resit (kosongkan untuk dijana automatik)', v.NoResit, 'placeholder="' + (yuran ? 'NLC-RYM-...' : 'NLC-RB-...') + '" maxlength="40"')}
         ${medan('rb_Tarikh', 'Tarikh bayar (DD/MM/YYYY)', v.TarikhBayar || todayStr(), 'required')}
-        ${medan('rb_Kepada', 'Dibayar kepada (nama penjual / pembekal)', v.DibayarKepada, 'required maxlength="120"')}
-        ${medan('rb_Tel', 'No. telefon penerima (pilihan)', v.NoTelPenerima, 'maxlength="20"')}
-        ${medan('rb_Alamat', 'Alamat penerima (pilihan)', v.AlamatPenerima, 'maxlength="250"')}
-        <div class="form-group"><label for="rb_Kategori">Kategori</label><select id="rb_Kategori" class="input" onchange="togolKategoriLain()">${opsyen(senaraiKat, katPilih)}</select></div>
-        <div class="form-group" id="rbKatLainBox" ${katPilih === 'Lain-lain' ? '' : 'hidden'}><label for="rb_KategoriLain">Nyatakan kategori lain-lain</label><input id="rb_KategoriLain" class="input" maxlength="60" placeholder="Contoh: Sewa dewan, Hadiah murid" value="${esc(katLain)}"></div>
+        ${medan('rb_Kepada', yuran ? 'Diterima daripada (nama ibu bapa / penjaga)' : 'Dibayar kepada (nama penjual / pembekal)', v.DibayarKepada, 'required maxlength="120"')}
+        <div class="form-group rb-yuran" ${yuran ? '' : 'hidden'}><label for="rb_Murid">Nama murid (pilihan)</label><input id="rb_Murid" class="input" maxlength="200" list="rbSenaraiMurid" placeholder="Contoh: HANNAN, AISYAH" value="${esc(v.NamaMurid || '')}"><datalist id="rbSenaraiMurid">${(d.muridList || []).map(m => `<option value="${esc(m.NamaPenuh)}">`).join('')}</datalist></div>
+        <div class="form-group rb-yuran" ${yuran ? '' : 'hidden'}><label for="rb_Diterima">Bayaran diterima oleh</label><input id="rb_Diterima" class="input" maxlength="100" placeholder="Nama staf / admin yang menerima wang" value="${esc(v.DiterimaOleh || d.user.NamaPenuh)}"></div>
+        ${medan('rb_Tel', yuran ? 'No. telefon ibu bapa (pilihan)' : 'No. telefon penerima (pilihan)', v.NoTelPenerima, 'maxlength="20"')}
+        ${medan('rb_Alamat', yuran ? 'Alamat ibu bapa (pilihan)' : 'Alamat penerima (pilihan)', v.AlamatPenerima, 'maxlength="250"')}
+        <div class="form-group rb-belanja" ${yuran ? 'hidden' : ''}><label for="rb_Kategori">Kategori</label><select id="rb_Kategori" class="input" onchange="togolKategoriLain()">${opsyen(senaraiKat, katPilih)}</select></div>
+        <div class="form-group" id="rbKatLainBox" ${katPilih === 'Lain-lain' && !yuran ? '' : 'hidden'}><label for="rb_KategoriLain">Nyatakan kategori lain-lain</label><input id="rb_KategoriLain" class="input" maxlength="60" placeholder="Contoh: Sewa dewan, Hadiah murid" value="${esc(katLain)}"></div>
         <div class="form-group"><label for="rb_Kaedah">Kaedah bayaran</label><select id="rb_Kaedah" class="input">${opsyen(['Tunai','Pindahan bank','QR DuitNow','Kad debit / kredit','Cek','Lain-lain'], v.KaedahBayar || 'Tunai')}</select></div>
         ${medan('rb_Rujukan', 'No. rujukan transaksi (pilihan)', v.NoRujukan, 'maxlength="60"')}
       </div>
@@ -2301,12 +2312,14 @@ body{background:#DDEEFF}
       const Item = [...G('rbItem').querySelectorAll('.rb-baris')].map(b => ({ perihal: b.querySelector('.rb-p').value, kuantiti: Number(b.querySelector('.rb-k').value), harga: Number(b.querySelector('.rb-h').value) })).filter(x => x.perihal.trim());
       if (!Item.length) return showToast('Sila isi sekurang-kurangnya satu perkara.');
       if (!G('rb_Tajuk').value.trim()) { G('rb_Tajuk').focus(); return showToast('Sila isi tajuk resit.'); }
-      if (G('rb_Kategori').value === 'Lain-lain' && !G('rb_KategoriLain').value.trim()) { G('rb_KategoriLain').focus(); return showToast('Sila nyatakan kategori lain-lain.'); }
+      const jenisYuran = G('rb_Jenis').value === 'Yuran';
+      if (jenisYuran && !G('rb_Diterima').value.trim()) { G('rb_Diterima').focus(); return showToast('Sila isi "Bayaran diterima oleh".'); }
+      if (!jenisYuran && G('rb_Kategori').value === 'Lain-lain' && !G('rb_KategoriLain').value.trim()) { G('rb_KategoriLain').focus(); return showToast('Sila nyatakan kategori lain-lain.'); }
       if (STATE.busy) return;
       STATE.busy = true; showLoader(true);
       let rek;
       try {
-        rek = await callServer('simpanResitBelanjaHQ', [T_(), { IdResit: r ? r.IdResit : '', NoResit: G('rb_NoResit').value, TarikhBayar: G('rb_Tarikh').value, DibayarKepada: G('rb_Kepada').value, NoTelPenerima: G('rb_Tel').value, AlamatPenerima: G('rb_Alamat').value, Kategori: G('rb_Kategori').value, KategoriLain: G('rb_Kategori').value === 'Lain-lain' ? G('rb_KategoriLain').value : '', KaedahBayar: G('rb_Kaedah').value, NoRujukan: G('rb_Rujukan').value, Catatan: G('rb_Catatan').value, DisediakanOleh: G('rb_Oleh').value, TajukResit: G('rb_Tajuk').value, SubTajukResit: G('rb_SubTajuk').value, Item }]);
+        rek = await callServer('simpanResitBelanjaHQ', [T_(), { IdResit: r ? r.IdResit : '', NoResit: G('rb_NoResit').value, TarikhBayar: G('rb_Tarikh').value, DibayarKepada: G('rb_Kepada').value, NoTelPenerima: G('rb_Tel').value, AlamatPenerima: G('rb_Alamat').value, Kategori: G('rb_Kategori').value, KategoriLain: G('rb_Kategori').value === 'Lain-lain' ? G('rb_KategoriLain').value : '', KaedahBayar: G('rb_Kaedah').value, NoRujukan: G('rb_Rujukan').value, Catatan: G('rb_Catatan').value, DisediakanOleh: G('rb_Oleh').value, TajukResit: G('rb_Tajuk').value, SubTajukResit: G('rb_SubTajuk').value, JenisResit: jenisYuran ? 'Yuran' : 'Perbelanjaan', DiterimaOleh: jenisYuran ? G('rb_Diterima').value : '', NamaMurid: jenisYuran ? G('rb_Murid').value : '', Item }]);
       } catch (x) { showToast('Ralat: ' + x); return; } finally { STATE.busy = false; showLoader(false); }
       closeModal(); showToast(r ? 'Resit dikemaskini.' : 'Resit disimpan.');
       await reloadBootstrap(true);
@@ -2318,6 +2331,21 @@ body{background:#DDEEFF}
     if (v === 'sendiri') { G('rb_Tajuk').focus(); G('rb_Tajuk').select(); return; }
     const t = TAJUK_RESIT[Number(v)];
     G('rb_Tajuk').value = t[0]; G('rb_SubTajuk').value = t[1];
+    tetapJenisResit(Number(v) === YURAN_IDX);
+  }
+  // Tukar borang antara Perbelanjaan (wang keluar) dan Yuran Murid (wang masuk daripada ibu bapa)
+  function tetapJenisResit(yuran) {
+    G('rb_Jenis').value = yuran ? 'Yuran' : 'Perbelanjaan';
+    G('rbNotaYuran').hidden = !yuran;
+    document.querySelectorAll('#fResitBelanja .rb-yuran').forEach(x => x.hidden = !yuran);
+    document.querySelectorAll('#fResitBelanja .rb-belanja').forEach(x => x.hidden = yuran);
+    G('rbKatLainBox').hidden = yuran || G('rb_Kategori').value !== 'Lain-lain';
+    const lbl = (id, a, b) => { const l = document.querySelector('label[for="' + id + '"]'); if (l) l.textContent = yuran ? a : b; };
+    lbl('rb_Kepada', 'Diterima daripada (nama ibu bapa / penjaga)', 'Dibayar kepada (nama penjual / pembekal)');
+    lbl('rb_Tel', 'No. telefon ibu bapa (pilihan)', 'No. telefon penerima (pilihan)');
+    lbl('rb_Alamat', 'Alamat ibu bapa (pilihan)', 'Alamat penerima (pilihan)');
+    G('rb_NoResit').placeholder = yuran ? 'NLC-RYM-...' : 'NLC-RB-...';
+    document.querySelectorAll('#rbItem .rb-p').forEach(x => x.placeholder = yuran ? 'Perihal (contoh: Yuran Disember 2026 - Matematik)' : 'Perihal (contoh: Kertas A4 2 rim)');
   }
   function togolKategoriLain() {
     const lain = G('rb_Kategori').value === 'Lain-lain';
@@ -2329,7 +2357,7 @@ body{background:#DDEEFF}
     if (box.children.length >= 12) return showToast('Maksimum 12 perkara bagi satu resit.');
     x = x || { perihal: '', kuantiti: 1, harga: '' };
     box.insertAdjacentHTML('beforeend', `<div class="rb-baris" style="display:grid;grid-template-columns:1fr 80px 110px auto;gap:6px;margin-bottom:6px;align-items:center">
-      <input class="input rb-p" placeholder="Perihal (contoh: Kertas A4 2 rim)" maxlength="200" value="${esc(x.perihal)}" aria-label="Perihal">
+      <input class="input rb-p" placeholder="${G('rb_Jenis') && G('rb_Jenis').value === 'Yuran' ? 'Perihal (contoh: Yuran Disember 2026 - Matematik)' : 'Perihal (contoh: Kertas A4 2 rim)'}" maxlength="200" value="${esc(x.perihal)}" aria-label="Perihal">
       <input class="input rb-k" type="number" min="0.01" step="0.01" value="${esc(x.kuantiti)}" aria-label="Kuantiti" title="Kuantiti">
       <input class="input rb-h" type="number" min="0" step="0.01" placeholder="Harga (RM)" value="${esc(x.harga)}" aria-label="Harga seunit (RM)" title="Harga seunit (RM)">
       <button type="button" class="btn btn-outline btn-sm" aria-label="Buang perkara" onclick="this.parentNode.remove(); kiraJumlahResit()">✕</button></div>`);
@@ -2349,6 +2377,17 @@ body{background:#DDEEFF}
     const cetak = new Date().toLocaleDateString('en-GB') + ', ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
     const logo = G('loginScreen').querySelector('img').src;
     const baris = (bm, en, nilai) => nilai ? `<tr><th>${bm}<small>${en}</small></th><td>${esc(nilai)}</td></tr>` : '';
+    const yuran = resitYuran(r);
+    const butiran = yuran
+      ? `<thead><tr><th colspan="2"><b>BUTIRAN PEMBAYAR</b> / PAYER DETAILS</th></tr></thead>
+          <tbody>${baris('Diterima Daripada', 'Received From', r.DibayarKepada)}${baris('Nama Murid', 'Student Name', r.NamaMurid)}${baris('No. Telefon', 'Phone No.', r.NoTelPenerima)}${baris('Alamat', 'Address', r.AlamatPenerima)}${baris('Kaedah Pembayaran', 'Payment Method', r.KaedahBayar)}${baris('No. Rujukan', 'Reference No.', r.NoRujukan)}${baris('Bayaran Diterima Oleh', 'Received By', r.DiterimaOleh)}</tbody>`
+      : `<thead><tr><th colspan="2"><b>BUTIRAN PENERIMA BAYARAN</b> / PAYEE DETAILS</th></tr></thead>
+          <tbody>${baris('Dibayar Kepada', 'Paid To', r.DibayarKepada)}${baris('No. Telefon', 'Phone No.', r.NoTelPenerima)}${baris('Alamat', 'Address', r.AlamatPenerima)}${baris('Kategori', 'Category', r.Kategori)}${baris('Kaedah Pembayaran', 'Payment Method', r.KaedahBayar)}${baris('No. Rujukan', 'Reference No.', r.NoRujukan)}</tbody>`;
+    const tandatangan = yuran
+      ? `<div style="flex:1"><div style="border-top:1px solid #14233a;padding-top:2mm"><b>Dibayar oleh (ibu bapa / penjaga)</b><br>Nama: ${esc(r.DibayarKepada)}<br>Tarikh:</div></div>
+          <div style="flex:1"><div style="border-top:1px solid #14233a;padding-top:2mm"><b>Bayaran diterima oleh</b><br>${esc(r.DiterimaOleh || r.DisediakanOleh)}<br>Nurfa Learning Centre</div></div>`
+      : `<div style="flex:1"><div style="border-top:1px solid #14233a;padding-top:2mm"><b>Disediakan / Dibayar oleh</b><br>${esc(r.DisediakanOleh)}<br>Nurfa Learning Centre</div></div>
+          <div style="flex:1"><div style="border-top:1px solid #14233a;padding-top:2mm"><b>Diterima oleh (penerima wang)</b><br>Nama: ${esc(r.DibayarKepada)}<br>Tarikh:</div></div>`;
     return `<div class="resit">
       <div class="r-jalur"></div>
       <div class="r-isi">
@@ -2360,8 +2399,7 @@ body{background:#DDEEFF}
         ${tajukResit(r)[1] ? `<div class="r-en">${esc(tajukResit(r)[1])}</div>` : ''}
         <div class="r-meta"><span><b>NO. RESIT:</b> ${esc(r.NoResit)}</span><span><b>TARIKH BAYAR:</b> ${esc(r.TarikhBayar)}</span><span><b>TARIKH CETAK:</b> ${esc(cetak)}</span></div>
         <table class="r-murid">
-          <thead><tr><th colspan="2"><b>BUTIRAN PENERIMA BAYARAN</b> / PAYEE DETAILS</th></tr></thead>
-          <tbody>${baris('Dibayar Kepada', 'Paid To', r.DibayarKepada)}${baris('No. Telefon', 'Phone No.', r.NoTelPenerima)}${baris('Alamat', 'Address', r.AlamatPenerima)}${baris('Kategori', 'Category', r.Kategori)}${baris('Kaedah Pembayaran', 'Payment Method', r.KaedahBayar)}${baris('No. Rujukan', 'Reference No.', r.NoRujukan)}</tbody>
+          ${butiran}
         </table>
         <table class="r-item">
           <thead><tr><th>BIL.</th><th>PERIHAL<small>DESCRIPTION</small></th><th>KUANTITI<small>QTY</small></th><th>HARGA SEUNIT<small>UNIT PRICE (RM)</small></th><th>JUMLAH<small>AMOUNT (RM)</small></th></tr></thead>
@@ -2373,10 +2411,9 @@ body{background:#DDEEFF}
         </div>
         ${r.Catatan ? `<div style="text-align:left;margin-top:5mm;font-size:12.5px"><b>Catatan:</b> ${esc(r.Catatan)}</div>` : ''}
         <div style="display:flex;justify-content:space-between;gap:12mm;margin-top:12mm;text-align:left;font-size:12.5px">
-          <div style="flex:1"><div style="border-top:1px solid #14233a;padding-top:2mm"><b>Disediakan / Dibayar oleh</b><br>${esc(r.DisediakanOleh)}<br>Nurfa Learning Centre</div></div>
-          <div style="flex:1"><div style="border-top:1px solid #14233a;padding-top:2mm"><b>Diterima oleh (penerima wang)</b><br>Nama: ${esc(r.DibayarKepada)}<br>Tarikh:</div></div>
+          ${tandatangan}
         </div>
-        <div class="r-kaki">Resit dalaman Nurfa Learning Centre bagi perbelanjaan yang tiada resit daripada penjual.<br>Nurfa Learning Centre – Sistem Pengurusan Tuisyen</div>
+        <div class="r-kaki">${yuran ? 'Resit rasmi Nurfa Learning Centre bagi bayaran yuran yang diterima.' : 'Resit dalaman Nurfa Learning Centre bagi perbelanjaan yang tiada resit daripada penjual.'}<br>Nurfa Learning Centre – Sistem Pengurusan Tuisyen</div>
       </div>
       <div class="r-jalur"></div>
     </div>`;
